@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en"><head><meta name="robots" content="noindex,nofollow"><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" type="image/svg+xml" href="favicon.svg"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Raleway:ital,wght@0,200;0,300;0,400;0,500;0,600;0,700;1,300&display=swap" rel="stylesheet"><script src="intro.js"></script><link rel="stylesheet" href="sublime.css?v=58">
+<title>Journal · Sublime MediSpa</title><meta name="description" content="Skin care advice from Sublime MediSpa in Ottawa: treatments, concerns, home care."></head>
+<body data-page="journal"><main>
+<section class="phead green solo"><div class="t"><h1>The <em>journal</em></h1><p>Honest answers about skin, treatments and home care, from our team in Nepean.</p></div></section>
+<div class="shopbar"><div class="chips" id="tags"></div><input class="search" id="q" type="search" placeholder="Search articles" aria-label="Search articles"></div>
+<a class="feat" id="feat"></a>
+<div class="count" id="count"></div>
+<section class="cards" id="list"></section>
+<div class="more"><button class="btn" id="more">Show more</button></div>
+</main>
+<script src="content.js?v=3"></script><script src="products.js?v=2"></script><script src="shop-config.js?v=1"></script><script src="site-defaults.js?v=1"></script><script>try{var P=window.parent!==window&&window.parent.StudioPage;if(P)window.SITE_LIVE={version:"draft",content:P.content()}}catch(e){}</script><script src="site-content.js?v=2"></script><script src="sublime.js?v=18"></script><script src="track.js?v=4"></script><script src="posts.js"></script>
+<script>
+const {esc}=S;const P=window.POSTS||[];
+const fmt=d=>d?new Date(d+"T12:00").toLocaleDateString("en-CA",{month:"long",day:"numeric",year:"numeric"}):"";
+const img=p=>p.img?"../assets/journal/"+p.img.split("/").pop():"../assets/stock/cream.jpg";
+const TAGS=[["All",/./],["Laser",/laser|ipl|limelight|genesis|hair removal|vein/i],["Acne",/acne|breakout|blemish/i],["Pigmentation",/pigment|melasma|spot|cosmelan|brighten/i],["Anti-aging",/aging|ageing|wrinkle|lines|collagen|microneedl/i],["Facials & peels",/facial|peel|bela|dermaplan/i],["Home care",/product|serum|spf|sunscreen|routine|home|cleans/i]];
+let tag="All",q="",n=12;
+function draw(){const r=(TAGS.find(t=>t[0]===tag)||TAGS[0])[1];const l=P.filter(p=>r.test(p.title+" "+p.desc)&&(!q||(p.title+" "+p.desc).toLowerCase().includes(q)));
+ document.getElementById("tags").innerHTML=TAGS.map(([t])=>`<button class="chip${t===tag?" on":""}" data-t="${t}">${t}</button>`).join("");
+ document.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{tag=b.dataset.t;n=12;draw()});
+ const f=l[0],fe=document.getElementById("feat");fe.style.display=f?"":"none";
+ if(f){fe.href="post.html?p="+encodeURIComponent(f.s);fe.innerHTML=`<div class="ph"><img src="${img(f)}" alt=""></div><div class="tx"><span class="mono">Latest · ${fmt(f.date)}</span><b>${esc(f.title)}</b><p>${esc(f.desc)}</p><span class="mono ul" style="align-self:flex-start">Read the article</span></div>`}
+ const rest=l.slice(1);document.getElementById("count").textContent=`${l.length} articles`;
+ document.getElementById("list").innerHTML=rest.slice(0,n).map(p=>`<a href="post.html?p=${encodeURIComponent(p.s)}"><div class="ph"><img loading="lazy" src="${img(p)}" alt=""></div><div class="tx"><span class="meta">${fmt(p.date)}</span><b style="font-size:22px">${esc(p.title)}</b><p>${esc(p.desc.slice(0,140))}${p.desc.length>140?"…":""}</p><span class="go">Read →</span></div></a>`).join("");
+ document.getElementById("more").parentElement.style.display=rest.length>n?"":"none"}
+document.getElementById("more").onclick=()=>{n+=12;draw()};
+const qi=document.getElementById("q");qi.oninput=()=>{q=qi.value.toLowerCase();n=12;draw()};
+draw();
+</script><script src="../../studio-edit.js"></script></body></html>

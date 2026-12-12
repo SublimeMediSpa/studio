@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en"><head><meta name="robots" content="noindex,nofollow"><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" type="image/svg+xml" href="favicon.svg"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Raleway:ital,wght@0,200;0,300;0,400;0,500;0,600;0,700;1,300&display=swap" rel="stylesheet"><script src="intro.js"></script><link rel="stylesheet" href="sublime.css?v=58">
+<title>Memberships · Sublime MediSpa</title><meta name="description" content="Sublime MediSpa memberships: Signature Skin, Sublime, Skin Gym and Laser Hair Removal plans."></head>
+<body data-page="memberships"><main>
+<section class="phead green solo"><div class="t"><h1>Consistent care. <em>Real results.</em></h1><p id="l"></p></div></section>
+<section class="tiers" id="tiers"></section>
+<section class="split2"><div class="eb"><span class="mono">Why memberships?</span><h2>Plan your care, <em>know your budget</em></h2></div><div class="bd fx" id="why"></div></section>
+<section class="mission"><span class="mono">Which plan suits you?</span><p class="serif">We'll help you choose at your free consultation, based on your skin and goals.</p><a class="btn light" href="book.html#consult" style="margin-top:22px">Book a free consultation</a></section>
+</main>
+<script src="content.js?v=3"></script><script src="products.js?v=2"></script><script src="shop-config.js?v=1"></script><script src="site-defaults.js?v=1"></script><script>try{var P=window.parent!==window&&window.parent.StudioPage;if(P)window.SITE_LIVE={version:"draft",content:P.content()}}catch(e){}</script><script src="site-content.js?v=2"></script><script src="sublime.js?v=18"></script><script src="track.js?v=4"></script>
+<script>
+const {esc}=S;const b=S.pageData("memberships").blocks.filter(x=>x.t!=="img");
+const ps=[];let cur=null,why=[];
+for(const x of b){if(x.t==="h1")continue;if(x.t==="h2"){if(/Why/.test(x.x)){cur=null;continue}cur={n:x.x,amt:"",inc:[],p:[]};ps.push(cur);continue}
+ if(!cur){if(x.t==="p")why.push(x.x);continue}
+ if(x.t==="h4")cur.amt=x.x;else if(x.t==="li")cur.inc.push(x.x);else cur.p.push(x.x)}
+document.getElementById("l").textContent=why[0];
+document.getElementById("why").innerHTML=why.map(t=>`<p>${esc(t)}</p>`).join("");
+document.getElementById("tiers").innerHTML=ps.map((m,i)=>{const n=(m.amt.match(/\$?\s?(\d+)\s?\$?/)||[])[1];const per=m.amt.replace(/^.*?\d+\s?\$?\s*/,"");
+ const setup=m.p.find(t=>/setup/i.test(t));const desc=m.p.filter(t=>t!==setup&&t.length>40)[0]||"";
+ return `<article class="tier${i===0?" hi":""}"><span class="mono">${i===0?"Most popular · 12 months":i===3?"Laser · 12 months":"Membership"}</span><h3>${esc(m.n)}</h3><div class="amt">$${n}<small>${esc(per)}</small></div>${setup?`<span class="sm">${esc(setup)}</span>`:""}
+ <ul class="bl">${m.inc.map(t=>`<li>${esc(t)}</li>`).join("")}</ul><p class="sm">${esc(desc.slice(0,180))}${desc.length>180?"…":""}</p>${S.VAGARO_LINKS[m.n]?`<a class="btn" href="${S.VAGARO_LINKS[m.n]}" target="_blank" rel="noopener">Join ↗</a>`:`<a class="btn" href="book.html#consult">Ask about it</a>`}</article>`}).join("");
+S.watch();
+</script><script src="../../studio-edit.js"></script></body></html>

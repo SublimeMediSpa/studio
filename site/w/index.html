@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head><meta name="robots" content="noindex,nofollow">
+<meta charset="utf-8"><meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sublime MediSpa · Laser and skin care, Ottawa</title>
+<meta name="description" content="Sublime MediSpa is a skin care clinic in Nepean, Ottawa: laser hair removal, acne treatments, skin rejuvenation and specialized skin care, led by Cherine since 1992.">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Raleway:ital,wght@0,200;0,300;0,400;0,500;0,600;0,700;1,200;1,300;1,400&display=swap" rel="stylesheet">
+<script src="intro.js"></script><link rel="stylesheet" href="sublime.css?v=58">
+<link rel="stylesheet" href="home.css?v=6">
+</head>
+<body data-page="home" data-chrome="min">
+<main>
+  <!-- 1 · hero: rotating slides in a soft card (brand line, deals, membership, gifting) -->
+  <section class="h-hero" aria-roledescription="carousel" aria-label="Highlights">
+    <div class="card" id="heroCard">
+      <div class="par" id="heroPar"><div class="slides" id="slides"></div></div>
+      <div class="ctrl">
+        <div class="bars" id="bars" role="tablist" aria-label="Choose a slide"></div>
+        <div class="nav"><span class="count"><b id="sNow">01</b> / <span id="sAll">05</span></span>
+          <button id="sPrev" aria-label="Previous slide">←</button><button id="sNext" aria-label="Next slide">→</button><button id="sPlay" aria-label="Pause slideshow"></button></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2 · floating photos around a title -->
+  <section class="h-float" id="float">
+    <figure class="f a" data-s="-.18"><img src="../assets/tx/2023_11_laserhairremoval1-1.jpg" alt=""></figure>
+    <figure class="f b" data-s=".12"><img src="../assets/tx/2024_02_1-17.jpg" alt=""></figure>
+    <figure class="f c" data-s="-.08"><img src="../assets/tx/2023_11_limelight2.jpg" alt=""></figure>
+    <figure class="f d" data-s=".2"><img src="../assets/tx/2023_11_facials2.jpg" alt=""></figure>
+    <figure class="f e" data-s="-.14"><img src="../assets/tx/2023_11_celluma2.jpg" alt=""></figure>
+    <div class="mid">
+      <span class="eyebrow">Laser · light · skin care</span>
+      <h2>Treatments <i>for</i><br>every skin</h2>
+      <p>Twenty treatments, from laser hair removal to the Cosmelan Peel, chosen for every skin type and tone.</p>
+      <a class="pill" href="treatments.html">Explore treatments</a>
+    </div>
+  </section>
+
+  <!-- 3 · concern finder: a row of concerns under one big title -->
+  <section class="h-row" id="concerns">
+    <div class="row-h"><span class="eyebrow">Skin concern finder</span><h2>What would you like <i>to improve?</i></h2></div>
+    <p class="row-hint" aria-hidden="true"><span>←</span> <span class="lg">Scroll sideways to see more concerns</span><span class="sm">Scroll sideways for more</span> <span>→</span></p>
+    <div class="row" id="crow" aria-label="Skin concerns"></div>
+    <div class="row-f"><a class="ul-link" href="concerns.html">All 19 concerns</a></div>
+  </section>
+
+  <!-- 4 · mission paragraph with photos set into the words -->
+  <section class="h-words">
+    <p id="words">Every plan starts <span class="ph"><img src="../assets/stock/eye.jpg" alt=""></span> with listening. We look closely at your skin, explain your options honestly <span class="ph"><img src="../assets/stock/cream.jpg" alt=""></span> and recommend only what truly suits you, for every skin type <span class="ph"><img src="../assets/stock/freckles-2.jpg" alt=""></span> and tone.</p>
+    <a class="pill" href="about.html">Meet Cherine</a>
+  </section>
+
+  <!-- 5 · shop: a row of bestsellers you can drag or step through -->
+  <section class="h-best">
+    <div class="bh"><div><span class="eyebrow">Prescribed home care</span><h2>Best<i>sellers</i></h2></div>
+      <div class="bnav"><a class="ul-link" href="shop.html">Shop all 64</a><button id="bPrev" aria-label="Previous products">←</button><button id="bNext" aria-label="More products">→</button></div></div>
+    <div class="brow" id="brow" data-cursor="Drag"></div>
+  </section>
+
+  <!-- 6 · Cherine -->
+  <section class="h-quote">
+    <span class="eyebrow">Client reviews · 4.9 ★ on Google</span>
+    <div class="rv-stage" id="rvStage" aria-live="polite"></div>
+    <div class="rv-nav"><button id="rvPrev" aria-label="Previous review">←</button><div class="rv-dots" id="rvDots"></div><button id="rvNext" aria-label="Next review">→</button></div>
+    <div class="me"><img src="../assets/cherine-sublime-medispa-ottawa.webp" alt="Cherine, founder of Sublime MediSpa"><div><b>Hi, I'm Cherine.</b><span>Caring for skin since 1992. Certified medical aesthetician and laser technician.</span></div></div>
+  </section>
+
+  <!-- 7 · closing CTA -->
+  <section class="h-end">
+    <h2>Start with a <i>free</i> consultation.</h2>
+    <p>New clients: 10% off your first treatment.</p>
+    <a class="mag" id="mag" href="book.html#consult"><span>Book now</span></a>
+  </section>
+</main>
+
+<!-- concern sheet -->
+<div class="sheet-scrim" id="shScrim"></div>
+<aside class="sheet" id="sheet" aria-hidden="true" aria-label="Concern details">
+  <button class="sh-x" id="shX" aria-label="Close">×</button>
+  <div class="sh-img" id="shImg"></div>
+  <div class="sh-tx" id="shTx"></div>
+</aside>
+<div class="ring" id="ring"><span>Explore</span></div>
+
+<script src="content.js?v=3"></script>
+<script src="products.js?v=2"></script>
+<script src="shop-config.js?v=1"></script><script src="site-defaults.js?v=1"></script><script>try{var P=window.parent!==window&&window.parent.StudioPage;if(P)window.SITE_LIVE={version:"draft",content:P.content()}}catch(e){}</script><script src="site-content.js?v=3"></script><script src="sublime.js?v=18"></script><script src="track.js?v=4"></script>
+<script src="finder.js"></script>
+<script>
+const {esc,money,PBY,pimg,txUrl,nameOf}=S;
+const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ---------- hero slides: edit this list to rotate what the clinic is promoting ---------- */
+const SLIDES=SITE.slides.map(s=>({id:s.id,tag:SITE.esc(s.tag),title:SITE.rich(s.title),sub:SITE.esc(s.sub),img:s.img,alt:s.alt,cta:[SITE.esc(s.cta),s.link],alt2:s.cta2?[SITE.esc(s.cta2),s.link2]:null})); // edited in /admin → Banners
+const DUR=5500,slidesEl=document.getElementById("slides"),bars=document.getElementById("bars");
+const wordsOf=html=>html.split(/(<i>.*?<\/i>|\s+)/).filter(Boolean).map(w=>/^\s+$/.test(w)?w:`<span class="w"><span>${w}</span></span>`).join("");
+slidesEl.innerHTML=SLIDES.map((s,i)=>`<div class="sl" role="group" aria-roledescription="slide" aria-label="${i+1} of ${SLIDES.length}" aria-hidden="${i?"true":"false"}">
+  <img data-edit="slide:${s.id}" src="${s.img}" alt="${esc(s.alt)}"${i?' loading="lazy"':''}>
+  <div class="txt"><span class="tag">${s.tag}</span>${i?`<h2>${wordsOf(s.title)}</h2>`:`<h1>${wordsOf(s.title)}</h1>`}${s.sub?`<p class="sub">${s.sub}</p>`:""}
+   <div class="acts"><a class="pill light" href="${s.cta[1]}" tabindex="${i?-1:0}">${s.cta[0]}</a>${s.alt2?`<a class="ghost" href="${s.alt2[1]}" tabindex="${i?-1:0}">${s.alt2[0]}</a>`:""}</div></div></div>`).join("");
+bars.innerHTML=SLIDES.map((s,i)=>`<button role="tab" aria-label="Slide ${i+1}: ${esc(s.tag)}"><i></i><span>${esc(s.tag.split(" · ")[0])}</span></button>`).join("");
+document.getElementById("sAll").textContent=String(SLIDES.length).padStart(2,"0");
+const sls=[...slidesEl.children],bts=[...bars.children];let cur=-1,timer,t0,left=DUR,paused=reduce,hovering=false;
+function go(i,user){i=(i+SLIDES.length)%SLIDES.length;if(i===cur)return;const prev=cur;cur=i;
+  sls.forEach((s,j)=>{s.classList.toggle("on",j===i);s.classList.toggle("out",j===prev);s.setAttribute("aria-hidden",j!==i);s.querySelectorAll("a").forEach(a=>a.tabIndex=j===i?0:-1)});
+  bts.forEach((b,j)=>{b.classList.toggle("on",j===i);b.classList.toggle("done",j<i);b.setAttribute("aria-selected",j===i)});
+  bts.forEach((b,j)=>{if(j!==i){const f=b.querySelector("i");f.style.transition="none";f.style.transform=j<i?"scaleX(1)":"scaleX(0)"}});
+  document.getElementById("sNow").textContent=String(i+1).padStart(2,"0");
+  left=DUR;restart()}
+function restart(){clearTimeout(timer);if(cur<0)return;const f=bts[cur].querySelector("i");f.style.transition="none";f.style.transform=`scaleX(${1-left/DUR})`;
+  if(paused||hovering)return;void f.offsetWidth;t0=performance.now();f.style.transition=`transform ${left}ms linear`;f.style.transform="scaleX(1)";timer=setTimeout(()=>go(cur+1),left)}
+function hold(){if(cur<0||paused||hovering)return;clearTimeout(timer);left=Math.max(0,left-(performance.now()-t0));const f=bts[cur].querySelector("i");f.style.transition="none";f.style.transform=`scaleX(${1-left/DUR})`}
+bts.forEach((b,j)=>b.onclick=()=>go(j,true));
+document.getElementById("sPrev").onclick=()=>go(cur-1,true);document.getElementById("sNext").onclick=()=>go(cur+1,true);
+const playBtn=document.getElementById("sPlay");const setPlay=()=>{playBtn.innerHTML=paused?'<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.6v8.8L10.4 6z" fill="currentColor"/></svg>':'<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1.5" width="2.4" height="9" rx=".6" fill="currentColor"/><rect x="7.6" y="1.5" width="2.4" height="9" rx=".6" fill="currentColor"/></svg>';playBtn.setAttribute("aria-label",paused?"Play slideshow":"Pause slideshow")};
+playBtn.onclick=()=>{if(paused){paused=false;restart()}else{hold();paused=true}setPlay()};setPlay();
+const card=document.getElementById("heroCard");
+card.addEventListener("mouseenter",()=>{hold();hovering=true});card.addEventListener("mouseleave",()=>{hovering=false;restart()});
+card.addEventListener("focusin",()=>{hold();hovering=true});card.addEventListener("focusout",()=>{hovering=false;restart()});
+document.addEventListener("visibilitychange",()=>{if(document.hidden){hold();hovering=true}else{hovering=false;restart()}});
+addEventListener("keydown",e=>{if(e.target.closest("input,textarea,select"))return;const r=card.getBoundingClientRect();if(r.bottom<0||r.top>innerHeight)return;if(e.key==="ArrowRight")go(cur+1,true);if(e.key==="ArrowLeft")go(cur-1,true)});
+/* swipe on touch */
+let sx=null;card.addEventListener("touchstart",e=>{sx=e.touches[0].clientX},{passive:true});
+card.addEventListener("touchend",e=>{if(sx===null)return;const dx=e.changedTouches[0].clientX-sx;if(Math.abs(dx)>45)go(cur+(dx<0?1:-1),true);sx=null},{passive:true});
+(window.SUBLIME_INTRO||Promise.resolve()).then(()=>go(0));
+requestAnimationFrame(()=>document.body.classList.add("ready"));setTimeout(()=>document.body.classList.add("ready"),120);
+
+/* ---------- bestsellers row ---------- */
+const BEST=["is-clinical-active-serum","014600000025","is-clinical-sheald-recovery-balm","is-clinical-eclipse-spf-50-translucent","is-clinical-brightening-serum","is-clinical-youth-serum","5464171792","1351474104","afa-acne-care","colorescience-sunforgettable®-total-protection™face-shield-spf-50-original","is-clinical-cleansing-complex","8-51144e-11"].map(h=>PBY[h]).filter(Boolean);
+const brow=document.getElementById("brow");
+brow.innerHTML=BEST.map(p=>`<a class="bc" href="product.html?p=${encodeURIComponent(p.h)}" draggable="false"><span class="ti"><img loading="lazy" src="${pimg(p)}" alt="${esc(p.t)}" draggable="false"><button class="plus" data-add="${esc(p.h)}" aria-label="Add ${esc(p.t)} to bag">+</button></span><span class="bm"><small>${esc(p.v)}</small><b>${esc(p.t.replace(/^(iS Clinical|Colorescience:?)\s/,""))}</b><em>${money(p.price)}</em></span></a>`).join("");
+const step=()=>brow.querySelector(".bc").getBoundingClientRect().width*2+28;
+document.getElementById("bPrev").onclick=()=>brow.scrollBy({left:-step(),behavior:"smooth"});
+document.getElementById("bNext").onclick=()=>brow.scrollBy({left:step(),behavior:"smooth"});
+/* mouse drag with a little glide; a drag never counts as a click */
+{let dn=false,sx=0,sl=0,mv=0,vx=0,lx=0,rf;
+ brow.addEventListener("pointerdown",e=>{if(e.pointerType!=="mouse"||e.target.closest(".plus"))return;dn=true;mv=0;sx=lx=e.clientX;sl=brow.scrollLeft;cancelAnimationFrame(rf);brow.classList.add("drag")});
+ addEventListener("pointermove",e=>{if(!dn)return;const dx=e.clientX-sx;mv=Math.max(mv,Math.abs(dx));vx=e.clientX-lx;lx=e.clientX;brow.scrollLeft=sl-dx});
+ addEventListener("pointerup",()=>{if(!dn)return;dn=false;brow.classList.remove("drag");const g=()=>{brow.scrollLeft-=vx;vx*=.92;if(Math.abs(vx)>.5)rf=requestAnimationFrame(g)};g()});
+ brow.addEventListener("click",e=>{if(mv>6){e.preventDefault();e.stopPropagation();mv=0}},true);}
+
+/* ---------- reviews: her eight client testimonials, rotating ---------- */
+const REV=[["What I appreciate most is her integrity: if my hair isn't ready for a session, she's honest and sends me home <i>instead of taking my money.</i>","Najebeh M."],
+["She has helped me dramatically with rosacea and the effects of previous sun damage. My skin at 59 years old <i>looks better than it has in a long time.</i>","Andrea S."],
+["Cherine and her team will guide you towards your goals, suggest treatments based on your needs, <i>and make sure you succeed.</i>","Yanina S."],
+["At each session, Cherine explains each step of the process and <i>makes me feel so comfortable.</i>","Lisa C."],
+["She was extremely kind and compassionate, yet also very honest, <i>walking me through every single step.</i>","Lowri G."],
+["Her expertise and personalized approach <i>made the experience exceptional.</i>","Maria M."],
+["She's an amazing person who is <i>super thorough and informative.</i>","Kira H."],
+["I consistently see results, and <i>I'm always super happy!</i>","Breana L."]];
+const rvS=document.getElementById("rvStage"),rvD=document.getElementById("rvDots");
+rvS.innerHTML=REV.map(([q,n],i)=>`<figure class="rvw${i?"":" on"}"><blockquote>“${q}”</blockquote><cite>${n} · Google review</cite></figure>`).join("");
+rvD.innerHTML=REV.map((r,i)=>`<button aria-label="Review ${i+1}"${i?"":' class="on"'}></button>`).join("");
+let rv=0,rvT;const rvs=[...rvS.children],rvb=[...rvD.children];
+function rvGo(i){rv=(i+REV.length)%REV.length;rvs.forEach((f,j)=>f.classList.toggle("on",j===rv));rvb.forEach((b,j)=>b.classList.toggle("on",j===rv));clearTimeout(rvT);if(!reduce)rvT=setTimeout(()=>rvGo(rv+1),6000)}
+rvb.forEach((b,j)=>b.onclick=()=>rvGo(j));document.getElementById("rvPrev").onclick=()=>rvGo(rv-1);document.getElementById("rvNext").onclick=()=>rvGo(rv+1);
+rvS.addEventListener("mouseenter",()=>clearTimeout(rvT));rvS.addEventListener("mouseleave",()=>rvGo(rv));
+rvGo(0);
+
+/* ---------- scroll: hero card eases, floating photos drift, words light up ---------- */
+const heroPar=document.getElementById("heroPar"),fl=document.getElementById("float"),figs=[...fl.querySelectorAll(".f")];
+const wp=document.getElementById("words");
+wp.innerHTML=wp.innerHTML.split(/(<span class="ph">.*?<\/span>)/).map(seg=>seg.startsWith('<span class="ph"')?seg:seg.split(/(\s+)/).map(w=>w.trim()?`<span class="wd">${w}</span>`:w).join("")).join("");
+const wds=[...wp.querySelectorAll(".wd,.ph")];
+function onScroll(){const y=scrollY,vh=innerHeight;
+  if(!reduce){const t=Math.min(1,y/vh);card.style.setProperty("--k",t);heroPar.style.transform=`translateY(${t*40}px)`;
+    const r=fl.getBoundingClientRect();figs.forEach(f=>f.style.transform=`translateY(${(r.top+r.height/2-vh/2)*(+f.dataset.s)}px)`)}
+  const rf=fl.getBoundingClientRect();if(scrollY>40&&rf.top<innerHeight*.75)fl.classList.add("seen");
+  const r3=wp.getBoundingClientRect(),u=Math.min(1,Math.max(0,(vh*.85-r3.top)/(vh*.55)));wds.forEach((w,i)=>w.classList.toggle("on",i<u*wds.length||reduce))}
+addEventListener("scroll",onScroll,{passive:true});onScroll();
+
+/* reveal on enter */
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add("in");io.unobserve(e.target)}}),{threshold:.15});
+document.querySelectorAll(".h-float .mid,.h-row .row-h,.cc,.h-shop .split>*,.h-quote,.h-end").forEach((el,i)=>{el.style.setProperty("--d",(i%4)*90+"ms");io.observe(el)});
+
+/* magnetic book button */
+const mag=document.getElementById("mag"),ms=mag.querySelector("span");
+if(matchMedia("(hover:hover)").matches){mag.parentElement.addEventListener("mousemove",e=>{const r=mag.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);if(Math.hypot(dx,dy)<240){mag.style.transform=`translate(${dx*.28}px,${dy*.28}px)`;ms.style.transform=`translate(${dx*.1}px,${dy*.1}px)`}else{mag.style.transform=ms.style.transform=""}});
+mag.parentElement.addEventListener("mouseleave",()=>{mag.style.transform=ms.style.transform=""})}
+</script>
+<script src="../../studio-edit.js"></script></body>
+</html>
