@@ -61,8 +61,11 @@ async function loadAll() {
   const older = jparse(d.shop.history && d.shop.history.value) || [], seen = new Set();
   K.hist = [pub, ...older].filter(h => h && h.content && !seen.has(h.version) && seen.add(h.version))
     .map(h => ({ version: h.version, at: h.at, by: h.by || "", summary: h.summary || [], content: h.content }));
+  const known = new Set((D.treatments || []).map(t => t.slug)), tidy = c => { for (const k of Object.keys((c && c.images) || {})) if (k.startsWith("tx:") && !known.has(k.slice(3))) delete c.images[k]; return c }; // treatments taken off the site leave Studio's lists too
+  K.hist.forEach(h => tidy(h.content));
   K.pub = K.hist[0] || null;
   K.draft = jparse(d.shop.draft && d.shop.draft.value) || LS.get("sublime.draft", null); // drafts follow her between laptops
+  if (K.draft) tidy(K.draft);
   K.media = ((d.files || {}).nodes || []).filter(f => (f.alt || "").startsWith(MEDIA_ALT) && f.image && f.image.url).map(toMedia);
 }
 let draftT = null, draftP = Promise.resolve();

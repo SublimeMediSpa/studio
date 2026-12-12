@@ -215,7 +215,7 @@ const IMG = {
   "laser-treatments/laser-hair-removal": T + "2023_11_laserhairremoval1-1.jpg", "laser-treatments/laser-hair-removal/candela-gentlemax-pro-plus": T + "2023_11_laserhairremoval1-1.jpg",
   "laser-treatments/limelight-ipl-photo-rejuvenation": T + "2023_11_limelight2.jpg",
   "laser-treatments/laser-genesis": T + "2023_11_genesislaser1.jpg", "laser-treatments/2d-skin-rejuvenation": T + "2025_01_Rejuvenation.jpg",
-  "laser-treatments/gentlemax-pro-plus-5g-lifting": K + "light.jpg", "laser-treatments/laser-vein-removal": T + "2023_11_laser-vein-removal2.jpg", "laser-treatments/skin-rejuvenation": K + "freckles.jpg",
+  "laser-treatments/laser-vein-removal": T + "2023_11_laser-vein-removal2.jpg", "laser-treatments/skin-rejuvenation": K + "freckles.jpg",
   "skin-care/cosmelan-peel-depigmenting-melasma-treatment": T + "2024_10_collagen.jpg", "skin-care/skinpen-microneedling": T + "2023_11_SKIN-PAGE-THUMBNAILS-3.jpg",
   "skin-care/bela-md": T + "2024_02_1-17.jpg", "skin-care/facials": T + "2023_11_facials2.jpg", "skin-care/fire-ice-facial": T + "2023_11_fire-ice.jpg",
   "skin-care/chemical-peels": T + "2023_11_chemicalpeels2.jpg", "skin-care/perfect-derma-peel": T + "2023_11_perfect-derma.jpg", "skin-care/afa-peels": T + "2023_11_afa-peels-2.jpg",
