@@ -48,13 +48,13 @@ async function loadAll() {
       content: metafield(namespace: "${SP.ns}", key: "content") { value }
       draft: metafield(namespace: "${SP.ns}", key: "draft") { value }
       history: metafield(namespace: "${SP.ns}", key: "history") { value } }
-    themes(first: 1, roles: [MAIN]) { nodes { files(filenames: ["assets/favicon.svg", "assets/live-content.js"]) { nodes { filename body {
+    themes(first: 1, roles: [MAIN]) { nodes { files(filenames: ["assets/stock--light.jpg", "assets/live-content.js"]) { nodes { filename body {
       ... on OnlineStoreThemeFileBodyUrl { url } ... on OnlineStoreThemeFileBodyText { content } } } } } }
     files(first: 100, sortKey: CREATED_AT, reverse: true, query: "media_type:IMAGE") { nodes { id alt createdAt fileStatus ... on MediaImage { image { url } } } }
   }`);
   K.shop = d.shop.id;
   const tf = ((((d.themes || {}).nodes || [])[0] || {}).files || {}).nodes || [], by = n => (tf.find(f => f.filename === n) || {}).body || {};
-  const fav = by("assets/favicon.svg").url; if (fav) window.SA = fav.split("favicon.svg")[0]; // the live theme's photos, for thumbnails
+  const ph = by("assets/stock--light.jpg").url; if (ph) window.SA = ph.split("stock--light.jpg")[0]; // the live theme's photos, for thumbnails (a photo, because Shopify returns text files as text, not a URL)
   const pub = jparse(d.shop.content && d.shop.content.value) || parseLive(by("assets/live-content.js").content); // first run: start from the theme's last publish
   const older = jparse(d.shop.history && d.shop.history.value) || [], seen = new Set();
   K.hist = [pub, ...older].filter(h => h && h.content && !seen.has(h.version) && seen.add(h.version))
