@@ -8,7 +8,7 @@
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Raleway:ital,wght@0,200;0,300;0,400;0,500;0,600;0,700;1,200;1,300;1,400&display=swap" rel="stylesheet">
-<script src="intro.js"></script><link rel="stylesheet" href="sublime.css?v=58">
+<script src="intro.js"></script><link rel="stylesheet" href="sublime.css?v=59">
 <link rel="stylesheet" href="home.css?v=6">
 </head>
 <body data-page="home" data-chrome="min">
@@ -51,7 +51,7 @@
   <!-- 4 · mission paragraph with photos set into the words -->
   <section class="h-words">
     <p id="words">Every plan starts <span class="ph"><img src="../assets/stock/eye.jpg" alt=""></span> with listening. We look closely at your skin, explain your options honestly <span class="ph"><img src="../assets/stock/cream.jpg" alt=""></span> and recommend only what truly suits you, for every skin type <span class="ph"><img src="../assets/stock/freckles-2.jpg" alt=""></span> and tone.</p>
-    <a class="pill" href="about.html">Meet Cherine</a>
+    <a class="pill" href="book.html#consult">Book a free consultation</a>
   </section>
 
   <!-- 5 · shop: a row of bestsellers you can drag or step through -->
@@ -66,7 +66,7 @@
     <span class="eyebrow">Client reviews · 4.9 ★ on Google</span>
     <div class="rv-stage" id="rvStage" aria-live="polite"></div>
     <div class="rv-nav"><button id="rvPrev" aria-label="Previous review">←</button><div class="rv-dots" id="rvDots"></div><button id="rvNext" aria-label="Next review">→</button></div>
-    <div class="me"><img src="../assets/cherine-sublime-medispa-ottawa.webp" alt="Cherine, founder of Sublime MediSpa"><div><b>Hi, I'm Cherine.</b><span>Caring for skin since 1992. Certified medical aesthetician and laser technician.</span></div></div>
+    <a class="me" href="about.html"><img src="../assets/cherine-sublime-medispa-ottawa.webp" alt="Cherine, founder of Sublime MediSpa"><div><b>Hi, I'm Cherine.</b><span>Caring for skin since 1992. Certified medical aesthetician and laser technician.</span></div><i class="me-go" aria-hidden="true">→</i></a>
   </section>
 
   <!-- 7 · closing CTA -->
@@ -96,7 +96,7 @@ const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /* ---------- hero slides: edit this list to rotate what the clinic is promoting ---------- */
 const SLIDES=SITE.slides.map(s=>({id:s.id,tag:SITE.esc(s.tag),title:SITE.rich(s.title),sub:SITE.esc(s.sub),img:s.img,alt:s.alt,cta:[SITE.esc(s.cta),s.link],alt2:s.cta2?[SITE.esc(s.cta2),s.link2]:null})); // edited in /admin → Banners
-const DUR=5500,slidesEl=document.getElementById("slides"),bars=document.getElementById("bars");
+const DUR=4000,slidesEl=document.getElementById("slides"),bars=document.getElementById("bars");
 const wordsOf=html=>html.split(/(<i>.*?<\/i>|\s+)/).filter(Boolean).map(w=>/^\s+$/.test(w)?w:`<span class="w"><span>${w}</span></span>`).join("");
 slidesEl.innerHTML=SLIDES.map((s,i)=>`<div class="sl" role="group" aria-roledescription="slide" aria-label="${i+1} of ${SLIDES.length}" aria-hidden="${i?"true":"false"}">
   <img data-edit="slide:${s.id}" src="${s.img}" alt="${esc(s.alt)}"${i?' loading="lazy"':''}>
