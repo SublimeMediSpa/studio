@@ -497,6 +497,8 @@ const OP_PAGES = () => [["Home", "index.html"], ["About", "about.html"], ["Treat
 window.StudioPage = {
   content() { const c = Store.draft(), f = s => typeof s === "string" && /^\/assets\//.test(s) ? src(s) : s; for (const x of c.slides || []) x.img = f(x.img); for (const k in c.images || {}) if (c.images[k]) c.images[k].src = f(c.images[k].src); return c },
   pick(info) { opPick(info) },
+  // banner text typed on the page: saved into the banner, same as Studio → Banners
+  slide(info) { const c = Store.draft(), x = (c.slides || []).find(y => y.id === info.id); if (!x) return; x[info.field] = info.value; Store.save(c); toast("Banner updated. Publish to put it live.") },
   // wording she typed over on the page: texts[key] = { from: original words, to: her version (simple html), where }
   text(info) {
     const c = Store.draft(); c.texts = c.texts || {};
@@ -508,7 +510,7 @@ window.StudioPage = {
 let opPage = "index.html", opW = 1280;
 V.page = () => {
   setTimeout(opBind, 0);
-  return `<section class="card"><div class="card-h"><h2>Edit on page</h2><p>Your website with your unpublished changes. Hover over any photo and click <b>Change photo</b>, or over any text and click <b>Edit text</b> to type over it. Banners, prices and promotions are edited in their own sections.</p></div>
+  return `<section class="card"><div class="card-h"><h2>Edit on page</h2><p>Your website with your unpublished changes. Hover over any photo and click <b>Change photo</b>, or <b>click any text</b> to type over it. Banner text you change here also changes in Banners. Prices and promotions have their own sections.</p></div>
     <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px">
       <select id="opSel" style="min-width:260px">${OP_PAGES().map(([l, p]) => `<option value="${esc(p)}" ${p === opPage ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>
       <div class="seg" id="opSeg"><button data-w="1280" class="${opW === 1280 ? "on" : ""}">Laptop</button><button data-w="390" class="${opW === 390 ? "on" : ""}">Phone</button></div>

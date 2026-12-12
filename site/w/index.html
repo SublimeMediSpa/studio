@@ -98,7 +98,7 @@ const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
 const SLIDES=SITE.slides.map(s=>({id:s.id,tag:SITE.esc(s.tag),title:SITE.rich(s.title),sub:SITE.esc(s.sub),img:s.img,alt:s.alt,cta:[SITE.esc(s.cta),s.link],alt2:s.cta2?[SITE.esc(s.cta2),s.link2]:null})); // edited in /admin → Banners
 const DUR=4000,slidesEl=document.getElementById("slides"),bars=document.getElementById("bars");
 const wordsOf=html=>html.split(/(<i>.*?<\/i>|\s+)/).filter(Boolean).map(w=>/^\s+$/.test(w)?w:`<span class="w"><span>${w}</span></span>`).join("");
-slidesEl.innerHTML=SLIDES.map((s,i)=>`<div class="sl" role="group" aria-roledescription="slide" aria-label="${i+1} of ${SLIDES.length}" aria-hidden="${i?"true":"false"}">
+slidesEl.innerHTML=SLIDES.map((s,i)=>`<div class="sl" data-sid="${s.id}" role="group" aria-roledescription="slide" aria-label="${i+1} of ${SLIDES.length}" aria-hidden="${i?"true":"false"}">
   <img data-edit="slide:${s.id}" src="${s.img}" alt="${esc(s.alt)}"${i?' loading="lazy"':''}>
   <div class="txt"><span class="tag">${s.tag}</span>${i?`<h2>${wordsOf(s.title)}</h2>`:`<h1>${wordsOf(s.title)}</h1>`}${s.sub?`<p class="sub">${s.sub}</p>`:""}
    <div class="acts"><a class="pill light" href="${s.cta[1]}" tabindex="${i?-1:0}">${s.cta[0]}</a>${s.alt2?`<a class="ghost" href="${s.alt2[1]}" tabindex="${i?-1:0}">${s.alt2[0]}</a>`:""}</div></div></div>`).join("");
