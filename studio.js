@@ -54,8 +54,9 @@ async function loadAll() {
   }`);
   K.shop = d.shop.id;
   const tf = ((((d.themes || {}).nodes || [])[0] || {}).files || {}).nodes || [], by = n => (tf.find(f => f.filename === n) || {}).body || {};
-  const ph = by("assets/stock--light.jpg").url; window.SA = ph ? ph.split("stock--light.jpg")[0] : SP.assets || window.SA;
-  if (!ph) console.warn("Studio: Shopify didn't give the theme's photo address; using", window.SA, d.themes); // the live theme's photos, for thumbnails (a photo, because Shopify returns text files as text, not a URL)
+  // the live theme's photos, for thumbnails. Shopify's file URL is short-lived and signed, so only its theme number is used: /cdn/shop/t/<n>/assets/
+  const ph = by("assets/stock--light.jpg").url || "", tn = /\/t\/(\d+)\/assets\//.exec(ph);
+  window.SA = tn ? SP.store + "/cdn/shop/t/" + tn[1] + "/assets/" : SP.assets || window.SA; // the live theme's photos, for thumbnails (a photo, because Shopify returns text files as text, not a URL)
   const pub = jparse(d.shop.content && d.shop.content.value) || parseLive(by("assets/live-content.js").content); // first run: start from the theme's last publish
   const older = jparse(d.shop.history && d.shop.history.value) || [], seen = new Set();
   K.hist = [pub, ...older].filter(h => h && h.content && !seen.has(h.version) && seen.add(h.version))
