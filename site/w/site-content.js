@@ -20,6 +20,7 @@
     promoPage: { ...D.promoPage, ...(C.promoPage || {}) },
     prices: { ...D.prices, ...(C.prices || {}) },
     images: { ...D.images, ...(C.images || {}) },
+    texts: C.texts || {}, // wording she changed in Studio · Edit on page, by textKey()
     live, esc, rich
   };
 })();

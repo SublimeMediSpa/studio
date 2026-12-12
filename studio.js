@@ -124,7 +124,7 @@ const Store = {
   }
 };
 function diff(a, b) {
-  const list = [], n = { slides: 0, promotions: 0, prices: 0, images: 0, promoPage: 0 };
+  const list = [], n = { slides: 0, promotions: 0, prices: 0, images: 0, promoPage: 0, texts: 0 };
   const byId = arr => Object.fromEntries((arr || []).map(x => [x.id, x]));
   for (const k of ["slides", "promotions"]) {
     const A = byId(a[k]), B = byId(b[k]);
@@ -135,6 +135,7 @@ function diff(a, b) {
   if (JSON.stringify(a.promoPage) !== JSON.stringify(b.promoPage)) { n.promoPage++; list.push("Edited the Promotions page header") }
   for (const s of new Set([...Object.keys(a.prices || {}), ...Object.keys(b.prices || {})])) if (JSON.stringify((a.prices || {})[s]) !== JSON.stringify((b.prices || {})[s])) { n.prices++; list.push(`Updated prices: ${tName(s)}`) }
   for (const s of new Set([...Object.keys(a.images || {}), ...Object.keys(b.images || {})])) if (JSON.stringify((a.images || {})[s]) !== JSON.stringify((b.images || {})[s])) { n.images++; list.push(`Changed image: ${((b.images || {})[s] || (a.images || {})[s]).label}`) }
+  for (const s of new Set([...Object.keys(a.texts || {}), ...Object.keys(b.texts || {})])) if (JSON.stringify((a.texts || {})[s]) !== JSON.stringify((b.texts || {})[s])) { const t = (b.texts || {})[s] || (a.texts || {})[s], w = String(t.from || "").slice(0, 48); n.texts++; list.push(`${(b.texts || {})[s] ? "Changed" : "Restored"} text: “${w}${String(t.from || "").length > 48 ? "…" : ""}”${t.where ? " · " + t.where : ""}`) }
   return { n, list, count: list.length };
 }
 const stripStar = s => String(s || "").replace(/\*/g, "");
@@ -486,21 +487,28 @@ async function openSite(path) { // the storefront can't be shown inside Shopify 
   if (w) w.location = u; else window.open(u, "_blank");
 }
 /* ---------- Edit on page: a copy of the website inside Studio (studio-app/site/), with her unpublished changes.
-   Hover any photo, click "Change photo", pick or upload one; it changes in place. Publish puts it live. ---------- */
+   Hover any photo, click "Change photo", pick or upload one; it changes in place.
+   Hover any text, click "Edit text", type over it, Save. Publish puts it live. ---------- */
 const SITE_COPY = "site/w/";
 const OP_PAGES = () => [["Home", "index.html"], ["About", "about.html"], ["Treatments", "treatments.html"], ["Promotions", "promotions.html"], ["Packages", "packages.html"],
   ["Memberships", "memberships.html"], ["Gift cards", "gift-cards.html"], ["Skin concerns", "concerns.html"], ["Journal", "journal.html"], ["Book", "book.html"], ["Contact", "contact.html"],
   ...(D.treatments || []).map(t => ["Treatment · " + t.name, "treatment.html?p=" + encodeURIComponent(t.slug)])];
-const copyPath = s => { s = src(s); return /^\/(?!\/)/.test(s) ? s : s }; // src() already maps theme paths to the live theme's files
 // what the copy shows: her draft, with /assets/… paths pointed at the live theme
 window.StudioPage = {
   content() { const c = Store.draft(), f = s => typeof s === "string" && /^\/assets\//.test(s) ? src(s) : s; for (const x of c.slides || []) x.img = f(x.img); for (const k in c.images || {}) if (c.images[k]) c.images[k].src = f(c.images[k].src); return c },
-  pick(info) { opPick(info) }
+  pick(info) { opPick(info) },
+  // wording she typed over on the page: texts[key] = { from: original words, to: her version (simple html), where }
+  text(info) {
+    const c = Store.draft(); c.texts = c.texts || {};
+    if (info.to == null) delete c.texts[info.key];
+    else c.texts[info.key] = { from: info.from, to: info.to, where: opLabel({ page: info.page }).where };
+    Store.save(c); toast(info.to == null ? "Back to the original text." : "Saved. Publish to put it live.");
+  }
 };
 let opPage = "index.html", opW = 1280;
 V.page = () => {
   setTimeout(opBind, 0);
-  return `<section class="card"><div class="card-h"><h2>Edit on page</h2><p>Your website with your unpublished changes. Hover over any photo and click <b>Change photo</b>. Banner text, prices and promotions are edited in their own sections.</p></div>
+  return `<section class="card"><div class="card-h"><h2>Edit on page</h2><p>Your website with your unpublished changes. Hover over any photo and click <b>Change photo</b>, or over any text and click <b>Edit text</b> to type over it. Banners, prices and promotions are edited in their own sections.</p></div>
     <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px">
       <select id="opSel" style="min-width:260px">${OP_PAGES().map(([l, p]) => `<option value="${esc(p)}" ${p === opPage ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>
       <div class="seg" id="opSeg"><button data-w="1280" class="${opW === 1280 ? "on" : ""}">Laptop</button><button data-w="390" class="${opW === 390 ? "on" : ""}">Phone</button></div>

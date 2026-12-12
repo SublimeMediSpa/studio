@@ -233,10 +233,30 @@ const photoKey = im => { if (im.dataset.edit) return im.dataset.edit; if (im.dat
 const applyPhotos = root => (root.matches && root.matches("img") ? [root] : [...(root.querySelectorAll ? root.querySelectorAll("img") : [])]).forEach(im => { if (im.dataset.edit || im.dataset.slot) return; const k = photoKey(im), v = k && SITE.images[k]; if (v && v.src && im.getAttribute("src") !== v.src) { im.src = v.src; if (v.alt) im.alt = v.alt } });
 applyPhotos(document);
 new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => n.nodeType === 1 && applyPhotos(n)))).observe(document.documentElement, { childList: true, subtree: true });
+/* text Cherine rewrote in Studio · Edit on page. A piece of text is named by its page and its original wording
+   (header and footer text by its wording alone, so a change there shows on every page). */
+const TXT_BLOCK = "h1,h2,h3,h4,h5,h6,p,li,blockquote,figcaption,dt,dd,td,th,label,a,button,summary";
+const TXT_SKIP = "script,style,noscript,textarea,select,option,input,svg,[data-noedit],[contenteditable=true],.cursor,.se-btn,.se-bar,#slides,#bars,#intro,#bagBtn";
+const txtNorm = t => String(t || "").replace(/\s+/g, " ").trim();
+const txtHash = t => { let h = 5381; for (let i = 0; i < t.length; i++) h = (h * 33 ^ t.charCodeAt(i)) >>> 0; return h.toString(36) };
+const TXT_ORIG = new WeakMap();
+const TXT_INNER = TXT_BLOCK.replace(/,?\b(a|button|label)\b/g, "") + ",img,div,section,ul,ol,table,form,figure";
+const txtOk = o => { if (!o || o === document.body || o === document.documentElement || o.closest(TXT_SKIP)) return false; if (TXT_ORIG.has(o)) return true;
+  const t = txtNorm(o.textContent); if (!t || t.length > 1200 || o.querySelector(TXT_INNER)) return false; TXT_ORIG.set(o, { text: t, html: o.innerHTML }); return true };
+const textOwner = el => { if (!el || el.nodeType !== 1 || el.closest(TXT_SKIP)) return null; const b = el.closest(TXT_BLOCK); return txtOk(b) ? b : txtOk(el) ? el : null };
+const textKey = o => { const r = TXT_ORIG.get(o); return r ? "t:" + (o.closest("header,footer,.fine,.mnav,.nl") ? "*" : photoPage()) + "|" + txtHash(r.text) : "" };
+const TXT_OK = { EM: 1, I: 1, B: 1, STRONG: 1, BR: 1, A: 1, SPAN: 1, U: 1, SMALL: 1 };
+const cleanText = html => { const d = document.createElement("template"); d.innerHTML = String(html || ""); const walk = n => { [...n.childNodes].forEach(c => { if (c.nodeType === 3) return; if (c.nodeType !== 1 || !TXT_OK[c.tagName]) { if (c.nodeType === 1 && /^(DIV|P)$/.test(c.tagName)) { walk(c); c.replaceWith(...(c.previousSibling ? [document.createElement("br")] : []), ...c.childNodes) } else c.remove(); return }
+  for (const at of [...c.attributes]) if (!(at.name === "class" || (c.tagName === "A" && at.name === "href" && /^(https?:|tel:|mailto:|[a-z0-9./?#=&%-]+$)/i.test(at.value)) || (c.tagName === "A" && /^(target|rel)$/.test(at.name)))) c.removeAttribute(at.name); walk(c) }) }; walk(d.content); return d.innerHTML.replace(/(<br>)+$/, "").trim() };
+const applyTexts = root => { const T = SITE.texts || {}; if (!Object.keys(T).length || !root.querySelectorAll) return; const seen = new Set();
+  [root, ...root.querySelectorAll("*")].forEach(el => { if (el.nodeType !== 1 || ![...el.childNodes].some(c => c.nodeType === 3 && c.nodeValue.trim())) return; const o = textOwner(el); if (!o || seen.has(o)) return; seen.add(o);
+    const v = T[textKey(o)]; if (v && v.to != null && txtNorm(v.from) === TXT_ORIG.get(o).text && o.dataset.tdone !== "1") { o.innerHTML = cleanText(v.to); o.dataset.tdone = "1" } }) };
+applyTexts(document.body);
+new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => n.nodeType === 1 && applyTexts(n)))).observe(document.documentElement, { childList: true, subtree: true });
 const NAME = Object.fromEntries(Object.values(TX).flat());
 const nameOf = slug => NAME[slug] || (PAGES[slug] ? PAGES[slug].title.split(/[|·–-]/)[0].trim() : slug);
 
-window.S = { photoKey, photoPage, applyPhotos, $, $$, esc, money, TX, txUrl, IMG, nameOf, VAGARO, VAGARO_LINKS, SQUARE_MAGGIE, PRODUCTS, PBY, pimg, pcard, addToBag, renderBlocks, splitPage, faqHtml, pageData, lead, watch, reveal, wordRise };
+window.S = { photoKey, photoPage, applyPhotos, textOwner, textKey, cleanText, txtOrig: o => TXT_ORIG.get(o), $, $$, esc, money, TX, txUrl, IMG, nameOf, VAGARO, VAGARO_LINKS, SQUARE_MAGGIE, PRODUCTS, PBY, pimg, pcard, addToBag, renderBlocks, splitPage, faqHtml, pageData, lead, watch, reveal, wordRise };
 })();
 
 /* ===== dot cursor: a small gold dot that grows into a ring over anything clickable,
