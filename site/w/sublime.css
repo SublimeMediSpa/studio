@@ -1112,3 +1112,5 @@ footer .mono{font-size:15px!important;letter-spacing:.14em}
 .h-quote a.me:hover{background:#e9dfcf;transform:translateY(-2px)}
 .h-quote .me .me-go{font-style:normal;margin-left:auto;padding-left:10px;color:var(--gold);font-size:18px;transition:transform .3s}
 .h-quote a.me:hover .me-go{transform:translateX(4px)}
+/* section labels (Meet us, Why Choose Us, Newsletter, …): same size as the footer labels */
+.eb .mono,.eyebrow,.mission .mono,.nl-t .mono,.phead .mono,section>.mono{font-size:15px!important;letter-spacing:.14em}
