@@ -18,7 +18,7 @@ const ago = t => { const s = (Date.now() - t) / 1000; return s < 60 ? "just now"
 /* ---------- backend: Shopify. Studio is an app inside Shopify admin and saves into the shop's own data ----------
    Content, draft and history are shop metafields (namespace sublime_studio, type json); the theme reads them.
    Photos go to Shopify Files. Requests use App Bridge's Direct API access, so there is no server and no key. */
-const SP = Object.assign({ api: "shopify:admin/api/2026-10/graphql.json", ns: "sublime_studio", store: "https://shop.sublimemedispa.com", name: "Cherine" }, window.SUBLIME_SHOPIFY || {});
+const SP = Object.assign({ api: "shopify:admin/api/2026-10/graphql.json", ns: "sublime_studio", store: "https://shop.sublimemedispa.com", assets: "", name: "Cherine" }, window.SUBLIME_SHOPIFY || {});
 const LIVE = true, sb = null;
 const K = { user: null, shop: null, pub: null, draft: null, hist: [], media: [], local: {} }; // cache, so screens stay instant
 const MEDIA_ALT = "Studio · "; // photos Cherine uploads carry this in their alt text, so Studio lists only hers
@@ -54,7 +54,8 @@ async function loadAll() {
   }`);
   K.shop = d.shop.id;
   const tf = ((((d.themes || {}).nodes || [])[0] || {}).files || {}).nodes || [], by = n => (tf.find(f => f.filename === n) || {}).body || {};
-  const ph = by("assets/stock--light.jpg").url; if (ph) window.SA = ph.split("stock--light.jpg")[0]; // the live theme's photos, for thumbnails (a photo, because Shopify returns text files as text, not a URL)
+  const ph = by("assets/stock--light.jpg").url; window.SA = ph ? ph.split("stock--light.jpg")[0] : SP.assets || window.SA;
+  if (!ph) console.warn("Studio: Shopify didn't give the theme's photo address; using", window.SA, d.themes); // the live theme's photos, for thumbnails (a photo, because Shopify returns text files as text, not a URL)
   const pub = jparse(d.shop.content && d.shop.content.value) || parseLive(by("assets/live-content.js").content); // first run: start from the theme's last publish
   const older = jparse(d.shop.history && d.shop.history.value) || [], seen = new Set();
   K.hist = [pub, ...older].filter(h => h && h.content && !seen.has(h.version) && seen.add(h.version))
