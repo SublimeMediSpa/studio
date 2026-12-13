@@ -1125,3 +1125,11 @@ header .tel-h .tel-i{display:none}
 .nl-row input{height:56px;font-size:16px;padding:0 24px}
 .nl-row .pill{height:56px}
 @media(max-width:800px){.nl-row input{flex:none;width:100%;height:58px}.nl-row .pill{height:54px}}
+/* newsletter: no checkbox; the agreement is a quiet line under the button */
+.nl-ck{display:block;margin:2px 0 0;font-size:12.5px;line-height:1.55;cursor:default}
+/* newsletter: the error sits right under the email box (phones: between box and button; laptop: full row under both) */
+.nl-row{flex-wrap:wrap}.nl-row .nl-msg{order:3;flex:0 0 100%;margin:-2px 0 0 20px}.nl-row .nl-msg:empty{display:none}
+@media(max-width:800px){.nl-row .nl-msg{order:0;flex:none}}
+/* phone menu: bigger VISIT label; cream buttons on green get bolder text so they read */
+.mnav .mn-r .mono{font-size:17px!important;letter-spacing:.14em}
+.art .side .card .btn,.mission .btn,.mega-cta .btn,.tier.hi .btn,.four.green .btn,.duo>.green .btn,.duo .green .btn,.how .txt .btn,footer .btn,.mnav .btn{font-weight:650!important;color:#0f2219!important}

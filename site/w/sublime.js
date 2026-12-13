@@ -47,18 +47,18 @@ document.body.insertAdjacentHTML("afterbegin", `
   <a class="btn light" href="book.html" style="margin-top:24px;align-self:flex-start">Book a consultation</a></div>`);
 
 /* ---------- newsletter sign-up (spec D7) ----------
-   CASL: the consent box starts unticked and the button stays off until it's ticked.
+   CASL: typing an email and pressing Sign up is the opt-in (CRTC allows that); the line under the button says what they agree to.
    Local only for now (like tracking): sign-ups are kept in this browser for Studio. Hidden on the public build
    until /api/subscribe exists, so nobody signs up to a list that can't receive email yet. */
 const NL_ON = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) || !!window.SUBLIME_EMAIL;
-const NL_TEXT = "Yes, send me Sublime MediSpa offers and skin tips by email. I can unsubscribe anytime.";
+const NL_TEXT = "By signing up, you agree to receive offers and skin tips from Sublime MediSpa by email. You can unsubscribe anytime.";
 document.body.insertAdjacentHTML("beforeend", (NL_ON && !/\/admin\//.test(location.pathname) ? `
 <section class="nl" aria-labelledby="nlH"><div class="nl-t"><span class="mono">Newsletter</span><h2 id="nlH">Offers and skin tips, <em>about once a month</em></h2></div>
-  <form class="nl-f" id="nlF" novalidate><div class="nl-row"><input type="email" id="nlE" placeholder="Your email" aria-label="Your email" autocomplete="email"><button class="pill" id="nlB" disabled>Sign up</button></div>
-  <label class="nl-ck"><input type="checkbox" id="nlC"> <span>${NL_TEXT}</span></label><p class="nl-msg" id="nlM" role="status"></p></form></section>` : "") + `
+  <form class="nl-f" id="nlF" novalidate><div class="nl-row"><input type="email" id="nlE" placeholder="Your email" aria-label="Your email" autocomplete="email"><p class="nl-msg" id="nlM" role="status"></p><button class="pill" id="nlB">Sign up</button></div>
+  <p class="nl-ck"><span>${NL_TEXT}</span></p></form></section>` : "") + `
 <footer>
   <div><span class="big"><span class="lg-w"><span class="a" style="color:#f5eee4">sublime</span><span class="b">MEDISPA</span></span></span><br>111 Colonnade Road, Suite 200<br>Nepean, Ontario K2E 7M3<br><a href="mailto:info@sublimemedispa.com">info@sublimemedispa.com</a><br><a href="tel:+16132247086">(613) 224-7086</a></div>
-  <div class="f-hrs"><span class="mono">Hours</span><span><i>Sunday</i> <b>Closed</b></span><span><i>Mon – Wed</i> <b>10:00 – 6:00</b></span><span><i>Thu – Fri</i> <b>10:00 – 7:00</b></span><span><i>Saturday</i> <b>10:00 – 5:00</b></span></div>
+  <div class="f-hrs"><span class="mono">Hours</span><span><i>Sun</i> <b>Closed</b></span><span><i>Mon</i> <b>10 am – 1 pm</b></span><span><i>Tues – Wed</i> <b>10 am – 6 pm</b></span><span><i>Thurs – Fri</i> <b>10 am – 7 pm</b></span><span><i>Sat</i> <b>10 am – 5 pm</b></span></div>
   <div><span class="mono">Explore</span><a href="treatments.html">Treatments</a><br><a href="concerns.html">Skin concerns</a><br><a href="shop.html">Shop</a><br><a href="memberships.html">Memberships</a><br><a href="gift-cards.html">Gift cards</a><br><a href="promotions.html">Promotions</a><br><a href="about.html">About</a><br><a href="journal.html">Journal</a></div>
   <div><span class="mono">Visit</span><a href="book.html">Book now</a><br><a href="contact.html">Contact</a><br><a href="https://www.instagram.com/sublimemedispa/" target="_blank" rel="noopener">Instagram</a><br><a href="https://www.facebook.com/SublimeMediSpa" target="_blank" rel="noopener">Facebook</a></div>
 </footer>
@@ -288,13 +288,11 @@ window.S = { photoKey, photoPage, applyPhotos, textOwner, textKey, cleanText, tx
 /* newsletter form */
 (function () {
   const f = document.getElementById("nlF"); if (!f) return;
-  const NL_TEXT = f.querySelector(".nl-ck span").textContent, e = document.getElementById("nlE"), c = document.getElementById("nlC"), b = document.getElementById("nlB"), m = document.getElementById("nlM");
-  c.addEventListener("change", () => b.disabled = !c.checked);
+  const NL_TEXT = f.querySelector(".nl-ck span").textContent, e = document.getElementById("nlE"), m = document.getElementById("nlM");
   f.addEventListener("submit", ev => {
     ev.preventDefault();
     const em = e.value.trim().toLowerCase();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { m.textContent = "Please enter a valid email."; e.focus(); return }
-    if (!c.checked) { m.textContent = "Tick the box to agree to receive emails."; return }
     let l = []; try { l = JSON.parse(localStorage.getItem("sublime.subscribers") || "[]") } catch {}
     const p = location.pathname.split("/").pop(), q = new URLSearchParams(location.search).get("p") || "";
     const tags = ["Offers"].concat(/laser/.test(q) ? ["Laser"] : /facial|peel|bela|hydra/.test(q) ? ["Facials & peels"] : /inject/.test(q) ? ["Injectables"] : /shop|product/.test(p) ? ["Skin care products"] : []);
