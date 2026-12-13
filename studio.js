@@ -227,8 +227,9 @@ async function upload() {
   const data = await resize(f), m = { id: uid("m"), src: data, name: f.name.replace(/\.[^.]+$/, ""), at: Date.now() };
   return (await Store.addMedia(m)) ? m : null;
 }
-/* folder upload: a whole year's folder at once; each photo is tagged with the year ("2023 · name") so Uploads can show one year at a time */
-const YR = m => { const x = /^(\d{4}) · (.*)$/.exec(m.name || ""); return x ? { year: x[1], base: x[2] } : { year: "", base: m.name || "" } };
+/* folder upload: a whole folder at once; each photo is tagged with the folder name ("Products · name") so Uploads can show one group at a time */
+/* uploads are grouped by the folder they came from ("Products", "2023"…): the name starts "Group · " */
+const YR = m => { const x = /^([^·]{1,40}?) · (.*)$/.exec(m.name || ""); return x ? { year: x[1], base: x[2] } : { year: "", base: m.name || "" } };
 const thumb = u => /cdn\.shopify\.com|\/cdn\/shop\//.test(u) ? u + (u.includes("?") ? "&" : "?") + "width=360" : u;
 let upYear = "all";
 const UPF = { busy: false, done: 0, total: 0, skipped: 0, failed: [] };
@@ -237,9 +238,9 @@ async function uploadFolder() {
   if (UPF.busy) return;
   const files = await pickFolder(); if (!files.length) return;
   const isImg = f => /^image\//.test(f.type) && /\.(jpe?g|png|webp|gif|avif)$/i.test(f.name);
-  const top = (files[0].webkitRelativePath || "").split("/")[0], guess = /^(19|20)\d{2}$/.test(top) ? top : "";
-  const year = (prompt("Which year are these photos from?", guess || String(new Date().getFullYear())) || "").trim();
-  if (!/^(19|20)\d{2}$/.test(year)) { if (year) toast("Type a year like 2023."); return }
+  const top = (files[0].webkitRelativePath || "").split("/")[0];
+  const year = (prompt("Name this group of photos (for example Products or Before & after):", top) || "").replace(/·/g, "").trim().slice(0, 40);
+  if (!year) return;
   const have = new Set(Store.media().map(m => m.name)), base = f => f.name.replace(/\.[^.]+$/, "");
   const todo = files.filter(isImg).filter(f => !have.has(`${year} · ${base(f)}`)); // already uploaded: skipped, so it can be run again
   Object.assign(UPF, { busy: true, done: 0, total: todo.length, skipped: files.length - todo.length, failed: [] }); upYear = year; go();
@@ -256,12 +257,12 @@ async function uploadFolder() {
 async function deleteYear(year) {
   const used = JSON.stringify([Store.live(), Store.draft()]), file = m => String(m.src).split("?")[0].split("/").pop();
   const all = Store.media().filter(m => YR(m).year === year), inUse = all.filter(m => used.includes(file(m))), del = all.filter(m => !inUse.includes(m));
-  if (!del.length) return toast(inUse.length ? `All ${inUse.length} photos from ${year} are used on the website, so none were deleted.` : `No photos from ${year}.`, 5000);
-  if (!confirm(`Delete ${del.length} photo${del.length > 1 ? "s" : ""} from ${year}?${inUse.length ? `\n\n${inUse.length} used on the website will be kept.` : ""}\n\nThis can't be undone.`)) return;
+  if (!del.length) return toast(inUse.length ? `All ${inUse.length} photos in “${year}” are used on the website, so none were deleted.` : `No photos in “${year}”.`, 5000);
+  if (!confirm(`Delete ${del.length} photo${del.length > 1 ? "s" : ""} in “${year}”?${inUse.length ? `\n\n${inUse.length} used on the website will be kept.` : ""}\n\nThis can't be undone.`)) return;
   UPF.busy = true; UPF.done = 0; UPF.total = del.length; go(); const el = $("#upProg"); if (el) el.textContent = `0 of ${del.length} deleted`;
   try {
     const n = Store.removeMediaMany ? await Store.removeMediaMany(del.map(m => m.id)) : (await Promise.all(del.map(m => Store.removeMedia(m.id)))).length;
-    toast(`Deleted ${n} photo${n > 1 ? "s" : ""} from ${year}.${inUse.length ? ` Kept ${inUse.length} used on the website.` : ""}`, 6000);
+    toast(`Deleted ${n} photo${n > 1 ? "s" : ""} in “${year}”.${inUse.length ? ` Kept ${inUse.length} used on the website.` : ""}`, 6000);
   } catch (e) { toast("Couldn't delete them all: " + e.message, 6000) }
   UPF.busy = false; if (!Store.media().some(m => YR(m).year === year)) upYear = "all"; go();
 }
@@ -467,13 +468,13 @@ V.images = () => {
   const mine = Store.media();
   return `<section class="card"><div class="card-h"><h2>Photos on your website</h2><div class="seg" id="imgSeg">${[["all", "All"], ["page", "Page headers"], ["tx", "Treatments"]].map(([k, l]) => `<button data-f="${k}" class="${imgF === k ? "on" : ""}">${l}</button>`).join("")}</div><p>Tap a photo to replace it. Banner photos are changed in Banners.</p></div>
     <div class="imgs">${list.map(([k, v]) => `<button class="slot" data-slot="${esc(k)}"><img loading="lazy" src="${src(v.src)}" alt=""><span><b>${esc(v.label)}</b><small>${esc(v.where)}</small></span>${JSON.stringify(v) !== JSON.stringify(L.images[k]) ? '<span class="chip edit">Changed</span>' : JSON.stringify(v) !== JSON.stringify(D.images[k]) ? '<span class="chip plain">Your photo</span>' : ""}</button>`).join("")}</div></section>
-  ${(() => { const years = [...new Set(mine.map(m => YR(m).year).filter(Boolean))].sort().reverse(), shown = mine.filter(m => upYear === "all" || (upYear === "none" ? !YR(m).year : YR(m).year === upYear)), loose = mine.some(m => !YR(m).year);
-    const tabs = [["all", `All · ${mine.length}`], ...years.map(y => [y, `${y} · ${mine.filter(m => YR(m).year === y).length}`]), ...(years.length && loose ? [["none", "No year"]] : [])];
-    return `<section class="card"><div class="card-h"><h2>Your uploads</h2><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="b-sec b-sm" data-act="upload">Upload images</button><button class="b-sec b-sm" data-act="upfolder"${UPF.busy ? " disabled" : ""}>Upload a year's folder</button></div>
-    <p>${mine.length ? "Use them for any banner or photo. Photos are sorted by year, so you can see what you have and delete what you don't need." : "Upload your own clinic photos to use anywhere on the site."}</p>
+  ${(() => { const years = [...new Set(mine.map(m => YR(m).year).filter(Boolean))].sort((a, b) => /^\d+$/.test(a) && /^\d+$/.test(b) ? b - a : a.localeCompare(b)), shown = mine.filter(m => upYear === "all" || (upYear === "none" ? !YR(m).year : YR(m).year === upYear)), loose = mine.some(m => !YR(m).year);
+    const tabs = [["all", `All · ${mine.length}`], ...years.map(y => [y, `${y} · ${mine.filter(m => YR(m).year === y).length}`]), ...(years.length && loose ? [["none", "Other"]] : [])];
+    return `<section class="card"><div class="card-h"><h2>Your uploads</h2><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="b-sec b-sm" data-act="upload">Upload images</button><button class="b-sec b-sm" data-act="upfolder"${UPF.busy ? " disabled" : ""}>Upload a folder</button></div>
+    <p>${mine.length ? "Use them for any banner or photo. Each folder you upload gets its own tab (like Products or Machines), so you can find photos fast and delete a group you don't need." : "Upload your own clinic photos to use anywhere on the site."}</p>
     ${UPF.busy ? `<p><b id="upProg">${UPF.done} of ${UPF.total}</b>. Keep this page open.</p>` : UPF.failed.length ? `<p class="note">Didn't upload (try again, or the file may be damaged): ${UPF.failed.map(esc).join(", ")}</p>` : ""}
-    ${years.length ? `<div class="seg" id="upSeg">${tabs.map(([k, l]) => `<button data-uy="${k}" class="${upYear === k ? "on" : ""}">${l}</button>`).join("")}</div>` : ""}
-    ${/^\d{4}$/.test(upYear) && !UPF.busy ? `<button class="b-ghost b-sm" data-act="delyear" style="color:#b3261e;align-self:flex-start">Delete all ${upYear} photos</button>` : ""}</div>
+    ${years.length ? `<div class="seg" id="upSeg">${tabs.map(([k, l]) => `<button data-uy="${esc(k)}" class="${upYear === k ? "on" : ""}">${l}</button>`).join("")}</div>` : ""}
+    ${upYear !== "all" && upYear !== "none" && !UPF.busy ? `<button class="b-ghost b-sm" data-act="delyear" style="color:#b3261e;align-self:flex-start">Delete all “${esc(upYear)}” photos</button>` : ""}</div>
     ${shown.length ? `<div class="pick">${shown.map(m => `<div style="position:relative"><img loading="lazy" src="${thumb(m.src)}" alt="${esc(YR(m).base)}" title="${esc(YR(m).base)}" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;display:block"><button class="ic" data-rmm="${m.id}" style="position:absolute;top:4px;right:4px;background:#fff" aria-label="Delete upload">×</button></div>`).join("")}</div>` : ""}</section>` })()}`;
 };
 function editImage(k) {
