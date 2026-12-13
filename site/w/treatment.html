@@ -7,9 +7,9 @@
 <script src="content.js?v=3"></script><script src="products.js?v=2"></script><script src="shop-config.js?v=1"></script><script src="site-defaults.js?v=3"></script><script>try{var P=window.parent!==window&&window.parent.StudioPage;if(P)window.SITE_LIVE={version:"draft",content:P.content()}}catch(e){}</script><script src="site-content.js?v=3"></script><script src="sublime.js?v=28"></script>
 <script>
 // treatments the clinic no longer offers: send visitors to the closest page
-{const R={"laser-treatments/laser-hair-removal/elite-iq":"laser-treatments/laser-hair-removal","laser-treatments/laser-hair-removal/candela-gentlemax-pro-plus":"laser-treatments/laser-hair-removal","laser-treatments/gentlemax-pro-plus-5g-lifting":"laser-treatments"},q=new URLSearchParams(location.search).get("p");if(R[q])location.replace("treatment.html?p="+encodeURIComponent(R[q]))}
+{const R={"laser-treatments/laser-hair-removal/elite-iq":"laser-treatments/laser-hair-removal","laser-treatments/laser-hair-removal/candela-gentlemax-pro-plus":"laser-treatments/laser-hair-removal","laser-treatments/gentlemax-pro-plus-5g-lifting":"laser-treatments"},q=window.SUB_TX||new URLSearchParams(location.search).get("p");if(R[q])location.replace("treatment.html?p="+encodeURIComponent(R[q]))}
 const {TX,IMG,txUrl,esc,nameOf,PBY,pcard,VAGARO}=S;
-const slug=new URLSearchParams(location.search).get("p")||"laser-treatments/laser-hair-removal";
+const slug=window.SUB_TX||new URLSearchParams(location.search).get("p")||"laser-treatments/laser-hair-removal";
 const pg=S.pageData(slug);
 const group=Object.entries(TX).find(([g,l])=>l.some(([s])=>s===slug))?.[0]||(slug==="laser-treatments"?"Laser & light":slug==="skin-care"?"Skin care":"More");
 const name=nameOf(slug);

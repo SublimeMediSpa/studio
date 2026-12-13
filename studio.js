@@ -679,6 +679,7 @@ function opPick(info) {
 }
 NAV.splice(NAV.findIndex(n => n[0] === "images") + 1, 0, ["page", "Edit on page", "image"]);
 
+const TX_PAGES = [{"handle": "injectables", "title": "Injectables"}, {"handle": "2d-skin-rejuvenation", "title": "2D Skin Rejuvenation"}, {"handle": "laser-genesis", "title": "Laser Genesis"}, {"handle": "laser-hair-removal", "title": "Laser Hair Removal"}, {"handle": "laser-vein-removal", "title": "Laser Vein Removal"}, {"handle": "limelight-ipl-photo-rejuvenation", "title": "LimeLight IPL"}, {"handle": "skin-rejuvenation", "title": "Skin Rejuvenation"}, {"handle": "afa-peels", "title": "AFA Peels"}, {"handle": "bela-md", "title": "BELA MD"}, {"handle": "celluma-light-therapy", "title": "Celluma Light Therapy"}, {"handle": "chemical-peels", "title": "Chemical Peels"}, {"handle": "cosmelan-peel-depigmenting-melasma-treatment", "title": "Cosmelan Peel"}, {"handle": "dermaplaning", "title": "Dermaplaning"}, {"handle": "facials", "title": "Facials"}, {"handle": "fire-ice-facial", "title": "Fire & Ice Facial"}, {"handle": "perfect-derma-peel", "title": "Perfect Derma Peel"}, {"handle": "skinpen-microneedling", "title": "SkinPen Microneedling"}, {"handle": "visia-skin-analysis", "title": "VISIA Skin Analysis"}];
 /* ---------- Journal move: copies the 185 old posts into Shopify's own blog (handle: journal) ----------
    Runs once, from Studio (#journal). Each post keeps its title, address (handle), text, photo, date and Google description.
    Posts already in the blog are skipped, so it is safe to run again. Needs the app's read_content and write_content permissions. */
@@ -729,6 +730,42 @@ V.journal = () => {
     ${JR.log.length ? `<p class="note">To check:<br>${JR.log.map(esc).join("<br>")}</p>` : ""}</section>`;
 };
 document.addEventListener("click", e => { if (e.target.closest("#jrGo")) jrRun(); if (e.target.closest("#jrRe")) { JR.have = null; JR.err = ""; go() } });
+
+/* ---------- Treatment pages: one Shopify page per treatment (/pages/cosmelan-peel-…) ----------
+   Gives each treatment its own address, so Google can show the treatment page itself (the old /pages/treatment?p=…
+   addresses all looked like one page to Google). The theme fills the page in from its handle; the page text stays empty.
+   Pages that already exist are skipped, so it is safe to run again. TX_PAGES is written by tools/build_theme.py. */
+const TP = { busy: false, have: null, err: "", log: [] };
+async function tpCheck() {
+  try { TP.have = new Set((await gql(`{ pages(first: 250) { nodes { handle } } }`)).pages.nodes.map(p => p.handle)); TP.err = "" }
+  catch (e) { TP.err = e.message }
+}
+async function tpRun() {
+  if (TP.busy) return; TP.busy = true; TP.log = []; go();
+  try {
+    await tpCheck(); if (TP.err) throw new Error(TP.err);
+    for (const t of TX_PAGES.filter(t => !TP.have.has(t.handle))) {
+      try { ue((await gql(`mutation($p: PageCreateInput!) { pageCreate(page: $p) { page { id } userErrors { field message } } }`, { p: { title: t.title, handle: t.handle, body: "", isPublished: true } })).pageCreate); TP.have.add(t.handle) }
+      catch (e) { TP.log.push(`${t.title}: ${e.message}`) }
+      if (route() === "journal") go();
+      await new Promise(r => setTimeout(r, 250));
+    }
+    toast(TP.log.length ? `Done, with ${TP.log.length} to check.` : "Every treatment has its own page.", 6000);
+  } catch (e) { toast(e.message, 7000); TP.log.push(e.message) }
+  TP.busy = false; go();
+}
+const tpCard = () => {
+  if (TP.have === null && !TP.err && !TP.busy) { tpCheck().then(() => route() === "journal" && go()); return `<section class="card"><div class="card-h"><h2>Treatment pages</h2><p>Checking…</p></div></section>` }
+  const n = TP.have ? TX_PAGES.filter(t => TP.have.has(t.handle)).length : 0, all = TX_PAGES.length;
+  return `<section class="card"><div class="card-h"><h2>Treatment pages for Google</h2>
+    <p>Gives each treatment its own web address (for example /pages/${esc(TX_PAGES.find(t => /cosmelan/.test(t.handle))?.handle || TX_PAGES[0].handle)}), so a Google search for a treatment can lead straight to its page. The pages show the same content as now; you keep editing treatments in Studio.</p></div>
+    ${TP.err ? `<p class="note">${esc(TP.err)}</p><button class="b-sec" id="tpRe">Check again</button>`
+      : n === all ? `<p><b>All ${all} treatment pages are set up.</b></p>`
+      : `<p><b>${n} of ${all}</b> set up.</p>${TP.busy ? `<p>Creating… keep this page open.</p>` : `<button class="b-pri" id="tpGo">${n ? "Create the missing pages" : `Create the ${all} treatment pages`}</button>`}`}
+    ${TP.log.length ? `<p class="note">To check:<br>${TP.log.map(esc).join("<br>")}</p>` : ""}</section>`;
+};
+{ const jv = V.journal; V.journal = () => tpCard() + jv() }
+document.addEventListener("click", e => { if (e.target.closest("#tpGo")) tpRun(); if (e.target.closest("#tpRe")) { TP.have = null; TP.err = ""; go() } });
 
 window.Studio = { LIVE, sb, Store, esc, rich, src, toast, sheet, closeSheet, svg, go, route, today, ago, tName, D, LS, uid, fmtDate, inlinePicker, library, PAGES_LINKS, SITEish };
 addEventListener("DOMContentLoaded", start);

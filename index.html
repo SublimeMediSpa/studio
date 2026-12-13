@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex,nofollow"><link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="preconnect" href="https://www.vagaro.com"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Raleway:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="studio.css?v=d4b595bee0">
+<link rel="stylesheet" href="studio.css?v=20225852aa">
 <title>Studio · Sublime MediSpa</title>
 <script>
 window.SU = function (href) {
@@ -15,6 +15,7 @@ window.SU = function (href) {
   if (n === "index") return "/" + q + h;
   if (n === "shop") return "/collections/all" + q + h;
   if (n === "product") { var p = /[?&]p=([^&#]*)/.exec(q), rest = q.replace(/[?&]p=[^&#]*/, "").replace(/^&/, "?"); return "/products/" + (p ? p[1] : "") + (rest.length > 1 ? rest : "") + h }
+  if (n === "treatment") { var t = /[?&]p=([^&#]*)/.exec(q), s = t && (window.SUB_TXH || {})[decodeURIComponent(t[1])]; if (s) { var r = q.replace(/[?&]p=[^&#]*/, "").replace(/^&/, "?"); return "/pages/" + s + (r.length > 1 ? r : "") + h } }
   return "/pages/" + n + q + h;
 };
 </script></head>
@@ -42,7 +43,7 @@ window.SU = function (href) {
 <div class="tip" id="tip" role="tooltip" hidden></div>
 <div class="toast" id="toast" role="status"></div>
 <input type="file" id="file" accept="image/*" hidden>
-<script src="site-defaults.js?v=d4b595bee0"></script>
+<script src="site-defaults.js?v=20225852aa"></script>
 <script>window.SUBLIME_SHOPIFY = { store: "https://shop.sublimemedispa.com", assets: "https://shop.sublimemedispa.com/cdn/shop/t/4/assets/" };</script>
-<script src="studio.js?v=d4b595bee0"></script>
+<script src="studio.js?v=20225852aa"></script>
 </body></html>

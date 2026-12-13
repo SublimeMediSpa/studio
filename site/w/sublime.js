@@ -234,7 +234,7 @@ for (const [k, v] of Object.entries(SITE.images)) if (k.startsWith("tx:") && v.s
 document.querySelectorAll("img[data-slot]").forEach(im => { const v = SITE.images[im.dataset.slot]; if (v && v.src) { im.src = v.src; if (v.alt) im.alt = v.alt } });
 /* every other photo can be changed in Studio too. Photos with their own editor carry data-edit (banners "slide:<id>",
    treatments "tx:<slug>") or data-slot (page headers); the rest are keyed by page + original file: "pg:<page>|<file>" */
-const photoPage = () => { const m = /([a-z0-9-]+)(?:\.html)?$/.exec(location.pathname.replace(/\/+$/, "")), n = m && !/^(pages|w|web|site|studio)$/.test(m[1]) ? m[1] : "index", q = new URLSearchParams(location.search).get("p"); return n + (q ? ":" + q : "") };
+const photoPage = () => { const m = /([a-z0-9-]+)(?:\.html)?$/.exec(location.pathname.replace(/\/+$/, "")), n = window.SUB_TX ? "treatment" : m && !/^(pages|w|web|site|studio)$/.test(m[1]) ? m[1] : "index", q = window.SUB_TX || new URLSearchParams(location.search).get("p"); return n + (q ? ":" + q : "") };
 const photoFile = src => { const m = /\/assets\/([^?#]+)/.exec(src || ""); if (!m) return ""; let f = decodeURIComponent(m[1]); if (!f.includes("/")) f = f.replace(/--/g, "/"); return /^(shop-clean|products?)\//.test(f) ? "" : f }; // the theme flattens assets/tx/a.jpg to tx--a.jpg
 const photoKey = im => { if (im.dataset.edit) return im.dataset.edit; if (im.dataset.slot) return im.dataset.slot; if (im.closest("[data-noedit]")) return ""; if (!("orig" in im.dataset)) im.dataset.orig = photoFile(im.src); return im.dataset.orig ? "pg:" + photoPage() + "|" + im.dataset.orig : "" };
 const applyPhotos = root => (root.matches && root.matches("img") ? [root] : [...(root.querySelectorAll ? root.querySelectorAll("img") : [])]).forEach(im => { if (im.dataset.edit || im.dataset.slot) return; const k = photoKey(im), v = k && SITE.images[k]; if (v && v.src && im.getAttribute("src") !== v.src) { im.src = v.src; if (v.alt) im.alt = v.alt } });
@@ -302,7 +302,7 @@ window.S = { photoKey, photoPage, applyPhotos, textOwner, textKey, cleanText, tx
     const em = e.value.trim().toLowerCase();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { m.textContent = "Please enter a valid email."; e.focus(); return }
     let l = []; try { l = JSON.parse(localStorage.getItem("sublime.subscribers") || "[]") } catch {}
-    const p = location.pathname.split("/").pop(), q = new URLSearchParams(location.search).get("p") || "";
+    const p = location.pathname.split("/").pop(), q = window.SUB_TX || new URLSearchParams(location.search).get("p") || "";
     const tags = ["Offers"].concat(/laser/.test(q) ? ["Laser"] : /facial|peel|bela|hydra/.test(q) ? ["Facials & peels"] : /inject/.test(q) ? ["Injectables"] : /shop|product/.test(p) ? ["Skin care products"] : []);
     const ex = l.find(x => x.email === em);
     if (ex && ex.status === "subscribed") { m.textContent = "You're already on the list. Thank you!"; return }
