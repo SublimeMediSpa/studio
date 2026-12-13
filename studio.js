@@ -136,6 +136,10 @@ const Store = {
     try { ue((await gql(`mutation($ids: [ID!]!) { fileDelete(fileIds: $ids) { userErrors { field message } } }`, { ids: [id] })).fileDelete); K.media = K.media.filter(x => x.id !== id) }
     catch (e) { toast("Couldn't delete: " + e.message) }
   },
+  async renameMedia(id, name) {
+    try { ue((await gql(`mutation($f: [FileUpdateInput!]!) { fileUpdate(files: $f) { userErrors { field message } } }`, { f: [{ id, alt: MEDIA_ALT + name }] })).fileUpdate); const m = K.media.find(x => x.id === id); if (m) m.name = name; return true }
+    catch (e) { toast("Couldn't rename: " + e.message); return false }
+  },
   async removeMediaMany(ids) { // in groups of 50; returns how many were deleted
     let n = 0;
     for (let i = 0; i < ids.length; i += 50) {
@@ -253,18 +257,27 @@ async function uploadFolder() {
   quietToast = false; UPF.busy = false;
   toast(`${year}: ${UPF.done - UPF.failed.length} uploaded${UPF.failed.length ? `, ${UPF.failed.length} didn't (see Uploads)` : ""}.`, 6000); go();
 }
-/* delete a whole year of uploads; photos still used on the website (published or in the draft) are kept */
-async function deleteYear(year) {
-  const used = JSON.stringify([Store.live(), Store.draft()]), file = m => String(m.src).split("?")[0].split("/").pop();
-  const all = Store.media().filter(m => YR(m).year === year), inUse = all.filter(m => used.includes(file(m))), del = all.filter(m => !inUse.includes(m));
-  if (!del.length) return toast(inUse.length ? `All ${inUse.length} photos in “${year}” are used on the website, so none were deleted.` : `No photos in “${year}”.`, 5000);
-  if (!confirm(`Delete ${del.length} photo${del.length > 1 ? "s" : ""} in “${year}”?${inUse.length ? `\n\n${inUse.length} used on the website will be kept.` : ""}\n\nThis can't be undone.`)) return;
+/* deleting uploads: photos still used on the website (published or in the draft) are always kept */
+const onSite = () => { const used = JSON.stringify([Store.live(), Store.draft()]); return m => used.includes(String(m.src).split("?")[0].split("/").pop()) };
+/* photo search: every word typed must appear in the photo's name or group ("acne before", "serum") */
+const words = t => String(t || "").toLowerCase().replace(/\.[a-z0-9]+$/, "").replace(/[-_·.]+/g, " ");
+const findIn = (root, q) => { const w = words(q).split(/\s+/).filter(Boolean); let n = 0;
+  root.querySelectorAll("[data-q]").forEach(el => { const ok = w.every(x => el.dataset.q.includes(x)); el.hidden = !ok; n += ok });
+  const none = root.querySelector(".nofind"); if (none) none.hidden = !!n || !w.length; return n };
+let upQ = "";
+document.addEventListener("input", e => { if (e.target.id === "upFind") { upQ = e.target.value; findIn(e.target.closest(".card"), upQ) } }); // live search in Your uploads (filters in place, so typing never loses focus)
+let SEL = null; // Set of selected upload ids while "Select" is on
+async function deleteYear(year) { return deleteSome(Store.media().filter(m => YR(m).year === year), `in “${year}”`, year) }
+async function deleteSome(all, where, year) {
+  const used = onSite(), inUse = all.filter(used), del = all.filter(m => !inUse.includes(m)), s = n => n > 1 ? "s" : "";
+  if (!del.length) return toast(inUse.length ? `${inUse.length > 1 ? `All ${inUse.length} photos` : "That photo"} ${where} ${inUse.length > 1 ? "are" : "is"} used on the website, so none were deleted.` : `No photos ${where}.`, 5000);
+  if (!confirm(`Delete ${del.length} photo${s(del.length)} ${where}?${inUse.length ? `\n\n${inUse.length} used on the website will be kept.` : ""}\n\nThis can't be undone.`)) return;
   UPF.busy = true; UPF.done = 0; UPF.total = del.length; go(); const el = $("#upProg"); if (el) el.textContent = `0 of ${del.length} deleted`;
   try {
     const n = Store.removeMediaMany ? await Store.removeMediaMany(del.map(m => m.id)) : (await Promise.all(del.map(m => Store.removeMedia(m.id)))).length;
-    toast(`Deleted ${n} photo${n > 1 ? "s" : ""} in “${year}”.${inUse.length ? ` Kept ${inUse.length} used on the website.` : ""}`, 6000);
+    toast(`Deleted ${n} photo${s(n)}.${inUse.length ? ` Kept ${inUse.length} used on the website.` : ""}`, 6000);
   } catch (e) { toast("Couldn't delete them all: " + e.message, 6000) }
-  UPF.busy = false; if (!Store.media().some(m => YR(m).year === year)) upYear = "all"; go();
+  UPF.busy = false; SEL = null; if (upYear !== "all" && !Store.media().some(m => upYear === "none" ? !YR(m).year : YR(m).year === upYear)) upYear = "all"; go();
 }
 // every image she can choose from: her uploads + the site's own photos
 function library() {
@@ -275,8 +288,10 @@ function inlinePicker(box, cur, done) { // opens under "Change image" inside the
   if (!box.hidden) { box.hidden = true; return }
   const lib = library();
   box.innerHTML = `<div style="display:flex;gap:8px;align-items:center;margin-bottom:10px"><button class="b-pri b-sm" data-up>Upload new image</button><span class="note">or pick one below</span></div>
-    <div class="pick">${lib.map((m, i) => `<button data-i="${i}" class="${m.src === cur ? "on" : ""}" title="${esc(m.name)}"><img loading="lazy" src="${src(m.src)}" alt="${esc(m.name)}"></button>`).join("")}</div>`;
+    ${lib.length > 12 ? `<input type="search" class="find" placeholder="Search photos (for example: acne, serum, laser)" autocomplete="off">` : ""}
+    <div class="pick">${lib.map((m, i) => `<button data-i="${i}" data-q="${esc(words(m.name))}" class="${m.src === cur ? "on" : ""}" title="${esc(m.name)}"><img loading="lazy" src="${src(m.src)}" alt="${esc(m.name)}"></button>`).join("")}</div><p class="note nofind" hidden>No photos match. Try fewer words.</p>`;
   box.hidden = false;
+  const f = box.querySelector(".find"); if (f) f.oninput = () => findIn(box, f.value);
   box.onclick = async e => {
     e.preventDefault();
     if (e.target.closest("[data-up]")) { const m = await upload(); if (m) { done(m.src); box.hidden = true } return }
@@ -474,8 +489,12 @@ V.images = () => {
     <p>${mine.length ? "Use them for any banner or photo. Each folder you upload gets its own tab (like Products or Machines), so you can find photos fast and delete a group you don't need." : "Upload your own clinic photos to use anywhere on the site."}</p>
     ${UPF.busy ? `<p><b id="upProg">${UPF.done} of ${UPF.total}</b>. Keep this page open.</p>` : UPF.failed.length ? `<p class="note">Didn't upload (try again, or the file may be damaged): ${UPF.failed.map(esc).join(", ")}</p>` : ""}
     ${years.length ? `<div class="seg" id="upSeg">${tabs.map(([k, l]) => `<button data-uy="${esc(k)}" class="${upYear === k ? "on" : ""}">${l}</button>`).join("")}</div>` : ""}
-    ${upYear !== "all" && upYear !== "none" && !UPF.busy ? `<button class="b-ghost b-sm" data-act="delyear" style="color:#b3261e;align-self:flex-start">Delete all “${esc(upYear)}” photos</button>` : ""}</div>
-    ${shown.length ? `<div class="pick">${shown.map(m => `<div style="position:relative"><img loading="lazy" src="${thumb(m.src)}" alt="${esc(YR(m).base)}" title="${esc(YR(m).base)}" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;display:block"><button class="ic" data-rmm="${m.id}" style="position:absolute;top:4px;right:4px;background:#fff" aria-label="Delete upload">×</button></div>`).join("")}</div>` : ""}</section>` })()}`;
+    ${mine.length ? `<input type="search" id="upFind" class="find" placeholder="Search your photos (for example: acne before after, serum, laser)" value="${esc(upQ)}" autocomplete="off">` : ""}
+    ${mine.length && !UPF.busy ? (SEL ? `<div class="selbar"><b>${SEL.size} selected</b><button class="b-ghost b-sm" data-act="selall">${shown.every(m => SEL.has(m.id)) ? "Unselect all" : `Select all ${shown.length}`}</button><button class="b-sm b-del" data-act="seldel"${SEL.size ? "" : " disabled"}>Delete ${SEL.size || ""} selected</button><button class="b-ghost b-sm" data-act="seloff">Done</button></div>`
+      : `<div class="selbar"><button class="b-sec b-sm" data-act="selon">Select photos to delete</button>${upYear !== "all" && upYear !== "none" ? `<button class="b-ghost b-sm" data-act="delyear" style="color:#b3261e">Delete all “${esc(upYear)}” photos</button>` : ""}</div>`) : ""}</div>
+    ${shown.length ? (() => { const used = onSite(); return `<div class="pick${SEL ? " selecting" : ""}">${shown.map(m => SEL
+      ? `<button class="upt${SEL.has(m.id) ? " on" : ""}" data-q="${esc(words(m.name))}" data-sel="${m.id}" aria-pressed="${SEL.has(m.id)}" title="${esc(YR(m).base)}"><img loading="lazy" src="${thumb(m.src)}" alt="${esc(YR(m).base)}"><span class="tick">✓</span>${used(m) ? '<span class="onsite">On website</span>' : ""}</button>`
+      : `<div style="position:relative" data-q="${esc(words(m.name))}"><img loading="lazy" src="${thumb(m.src)}" alt="${esc(YR(m).base)}" title="${esc(YR(m).base)}" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;display:block">${used(m) ? '<span class="onsite">On website</span>' : ""}<button class="ic" data-rmm="${m.id}" style="position:absolute;top:4px;right:4px;background:#fff" aria-label="Delete upload">×</button><button class="ic" data-ren="${m.id}" style="position:absolute;top:4px;right:40px;background:#fff" aria-label="Rename" title="Rename">✎</button><small class="upn">${esc(YR(m).base)}</small></div>`).join("")}</div><p class="note nofind" hidden>No photos match. Try fewer words.</p>` })() : ""}</section>` })()}`;
 };
 function editImage(k) {
   const d = Store.draft(), v = clone(d.images[k]), orig = D.images[k] || { src: v.orig || v.src }; // photos named in Edit on page have no default entry
@@ -502,7 +521,7 @@ V.history = () => {
 
 /* ---------- events ---------- */
 document.addEventListener("click", async e => {
-  const t = e.target.closest("[data-act],[data-edit],[data-up],[data-dn],[data-pedit],[data-pup],[data-pdn],[data-t],[data-add],[data-rm],[data-anew],[data-aadd],[data-adel],[data-arm],[data-slot],[data-f],[data-restore],[data-rmm],[data-uy],#pub2");
+  const t = e.target.closest("[data-act],[data-edit],[data-up],[data-dn],[data-pedit],[data-pup],[data-pdn],[data-t],[data-add],[data-rm],[data-anew],[data-aadd],[data-adel],[data-arm],[data-slot],[data-f],[data-restore],[data-rmm],[data-uy],[data-sel],[data-ren],#pub2");
   if (!t || t.closest("#sheet")) return;
   const c = Store.draft(), a = t.dataset;
   if (a.act === "newSlide") { if (route() !== "banners") location.hash = "banners"; return setTimeout(() => editSlide(0, true), 30) }
@@ -511,7 +530,13 @@ document.addEventListener("click", async e => {
   if (a.act === "upload") { const m = await upload(); if (m) { toast("Uploaded"); go() } return }
   if (a.act === "upfolder") return uploadFolder();
   if (a.act === "delyear") return deleteYear(upYear);
-  if (a.uy) { upYear = a.uy; return go() }
+  if (a.act === "selon") { SEL = new Set(); return go() }
+  if (a.ren) { const m = Store.media().find(x => x.id === a.ren); if (!m || !Store.renameMedia) return; const g = YR(m).year, nm = (prompt("Rename this photo. Use words you'd search for, like \"acne before after\":", YR(m).base) || "").replace(/·/g, "").trim().slice(0, 120); if (!nm || nm === YR(m).base) return; if (await Store.renameMedia(m.id, g ? `${g} · ${nm}` : nm)) { toast("Renamed."); go() } return }
+  if (a.act === "seloff") { SEL = null; return go() }
+  if (a.act === "selall") { const vis = new Set([...document.querySelectorAll("[data-sel]")].filter(b => !b.hidden).map(b => b.dataset.sel)), sh = Store.media().filter(m => vis.has(m.id)); if (sh.every(m => SEL.has(m.id))) sh.forEach(m => SEL.delete(m.id)); else sh.forEach(m => SEL.add(m.id)); return go() }
+  if (a.act === "seldel") return deleteSome(Store.media().filter(m => SEL.has(m.id)), "selected");
+  if (a.sel && SEL) { SEL.has(a.sel) ? SEL.delete(a.sel) : SEL.add(a.sel); const b = t; b.classList.toggle("on"); b.setAttribute("aria-pressed", SEL.has(a.sel)); const bar = $(".selbar b"); if (bar) bar.textContent = `${SEL.size} selected`; const d = $('[data-act="seldel"]'); if (d) { d.disabled = !SEL.size; d.textContent = `Delete ${SEL.size || ""} selected` } return }
+  if (a.uy) { upYear = a.uy; if (SEL) SEL = new Set(); return go() }
   if (a.edit !== undefined) return editSlide(+a.edit);
   if (a.pedit !== undefined) return editPromo(+a.pedit);
   const mv = (arr, i, d) => { const [x] = arr.splice(i, 1); arr.splice(i + d, 0, x) };
@@ -562,6 +587,7 @@ function go() {
   $("#view").innerHTML = v ? subnav(r) + v() : V.overview();
   if (window.Email && Email.after) Email.after(r);
   if (window.Insights && Insights.after) Insights.after(r);
+  const uf = $("#upFind"); if (uf && upQ) findIn(uf.closest(".card"), upQ);
   document.title = ((NAV.find(n => n[0] === r) || [])[1] || "Home") + " · Studio";
 }
 addEventListener("hashchange", () => { scrollTo(0, 0); go() });

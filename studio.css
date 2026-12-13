@@ -303,3 +303,15 @@ button.ly{grid-template-columns:auto 1fr}.ly svg{width:16px;height:16px;flex:non
 .lg-step{display:flex;flex-direction:column;gap:12px}
 /* price list names: dropdown small, treatment bold */
 .plab{display:flex;flex-direction:column;gap:2px;margin-bottom:4px}.plab .mono{font-size:11px}.plab b{font-size:17px;font-weight:600;color:var(--ink,#1d2a24)}.plab small{vertical-align:middle;margin-left:6px}
+
+/* Your uploads: select photos to delete */
+.selbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:4px}
+.b-del{background:#b3261e;color:#fff;border:0}.b-del:disabled{opacity:.4}
+.pick .upt{position:relative;padding:0;border:3px solid transparent;cursor:pointer;background:none}
+.pick .upt.on{border-color:#b3261e}.pick .upt.on img{opacity:.75}
+.pick .tick{position:absolute;top:6px;left:6px;width:24px;height:24px;border-radius:50%;background:rgba(255,255,255,.9);border:1.5px solid #999;color:transparent;font:700 14px/21px sans-serif;text-align:center}
+.pick .upt.on .tick{background:#b3261e;border-color:#b3261e;color:#fff}
+.onsite{position:absolute;left:4px;bottom:4px;background:rgba(22,44,34,.85);color:#fff;font-size:10px;padding:2px 6px;border-radius:6px;pointer-events:none}
+.find{width:100%;padding:10px 14px;border:1px solid #d6d2c8;border-radius:10px;font:inherit;margin:6px 0 10px;background:#fff}
+.pick [hidden]{display:none!important}
+.upn{display:block;font-size:11px;line-height:1.3;color:#666;margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
