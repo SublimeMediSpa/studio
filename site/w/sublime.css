@@ -1158,3 +1158,6 @@ body:not(#_) .mnav .mn-r .mono{font-size:22px!important}
 body:not(#_) .h-shop .meta b{font-size:17px!important}
 body:not(#_) .perks div,body:not(#_) .perks b{font-size:14px!important}
 body:not(#_) .ctrl .bars button span{font-size:12px!important}
+/* page banners: neutral shadow instead of green, lighter */
+.phead:has(.img)::after{background:linear-gradient(rgba(0,0,0,.14),rgba(0,0,0,.14)),radial-gradient(ellipse at 50% 55%,rgba(0,0,0,.42),rgba(0,0,0,.06) 70%)!important}
+.phead:has(.img) :is(h1,p,.mono){text-shadow:0 1px 20px rgba(0,0,0,.45)}

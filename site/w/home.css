@@ -278,3 +278,7 @@ body[data-chrome="min"] .main-nav,body[data-chrome="min"] header .r .hide{displa
 /* slider sub-line: 16px on phones too (Ali, Nov 28) */
 @media(max-width:900px){.h-hero .sub{font-size:16px!important}}
 .h-hero .sl p.sub{font-weight:400}
+/* no green over photos (Dec 13): a soft neutral shadow behind the text only, so photos keep their true colour */
+.h-hero .sl::after{background:radial-gradient(ellipse 62% 40% at 50% 55%,rgba(0,0,0,.36),rgba(0,0,0,.15) 55%,rgba(0,0,0,0)),linear-gradient(transparent 74%,rgba(0,0,0,.26))!important}
+.h-hero .card::after{background:radial-gradient(ellipse at 50% 55%,rgba(0,0,0,.3),rgba(0,0,0,.06) 60%,rgba(0,0,0,.18))!important}
+.h-hero .sl :is(h1,h2,p,.tag){text-shadow:0 1px 22px rgba(0,0,0,.5),0 0 3px rgba(0,0,0,.28)!important}
