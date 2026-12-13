@@ -72,7 +72,7 @@ let draftT = null, draftP = Promise.resolve();
 function pushDraft() { clearTimeout(draftT); draftT = setTimeout(flushDraft, 1500) } // saved to Shopify a moment after she stops typing
 function flushDraft() { clearTimeout(draftT); const v = K.draft; return draftP = draftP.then(() => setMeta([{ key: "draft", value: v }])).catch(() => {}) }
 /* ---------- store ---------- */
-const PICK = c => ({ slides: c.slides, promotions: c.promotions, promoPage: c.promoPage, prices: c.prices, images: c.images });
+const PICK = c => ({ slides: c.slides, promotions: c.promotions, promoPage: c.promoPage, prices: c.prices, priceAdds: c.priceAdds || {}, images: c.images });
 const Store = {
   user() { return K.user },
   published() { return K.pub },
@@ -134,6 +134,7 @@ function diff(a, b) {
   }
   if (JSON.stringify(a.promoPage) !== JSON.stringify(b.promoPage)) { n.promoPage++; list.push("Edited the Promotions page header") }
   for (const s of new Set([...Object.keys(a.prices || {}), ...Object.keys(b.prices || {})])) if (JSON.stringify((a.prices || {})[s]) !== JSON.stringify((b.prices || {})[s])) { n.prices++; list.push(`Updated prices: ${tName(s)}`) }
+  for (const s of new Set([...Object.keys(a.priceAdds || {}), ...Object.keys(b.priceAdds || {})])) if (JSON.stringify((a.priceAdds || {})[s] || {}) !== JSON.stringify((b.priceAdds || {})[s] || {}) && !list.includes(`Updated prices: ${tName(s)}`)) { n.prices++; list.push(`Updated prices: ${tName(s)}`) }
   for (const s of new Set([...Object.keys(a.images || {}), ...Object.keys(b.images || {})])) if (JSON.stringify((a.images || {})[s]) !== JSON.stringify((b.images || {})[s])) { n.images++; list.push(`Changed image: ${((b.images || {})[s] || (a.images || {})[s]).label}`) }
   for (const s of new Set([...Object.keys(a.texts || {}), ...Object.keys(b.texts || {})])) if (JSON.stringify((a.texts || {})[s]) !== JSON.stringify((b.texts || {})[s])) { const t = (b.texts || {})[s] || (a.texts || {})[s], w = String(t.from || "").slice(0, 48); n.texts++; list.push(`${(b.texts || {})[s] ? "Changed" : "Restored"} text: “${w}${String(t.from || "").length > 48 ? "…" : ""}”${t.where ? " · " + t.where : ""}`) }
   return { n, list, count: list.length };
@@ -372,13 +373,25 @@ function editPromoPage() {
 let curT = Object.keys(D.prices)[0];
 V.prices = () => {
   const d = Store.draft(), L = Store.live(), keys = Object.keys(d.prices), gs = d.prices[curT] || [];
+  const M = (D.priceMeta || {})[curT] || {}, adds = (d.priceAdds || {})[curT] || {}, Ladds = (L.priceAdds || {})[curT] || {};
   const chg = (gi, ri, r) => { const o = ((L.prices[curT] || [])[gi] || [])[ri]; return !o || o.item !== r.item || o.price !== r.price };
+  const achg = (k, ri, r) => { const o = (Ladds[k] || [])[ri]; return !o || o.item !== r.item || o.price !== r.price };
+  const dd = k => ((M.missing || []).find(m => m[1] === k) || [""])[0];
+  const count = k => d.prices[k].flat().length + Object.values((d.priceAdds || {})[k] || {}).flat().length;
+  const left = (M.missing || []).filter(m => !adds[m[1]]);
+  const lab = (t, extra = "") => { const i = t.lastIndexOf(" · "); return `<div class="plab">${i > 0 ? `<span class="mono">${esc(t.slice(0, i))}</span>` : ""}<b>${esc(i > 0 ? t.slice(i + 3) : t)}${extra}</b></div>` };
+  /* each list is named by the dropdown and section it sits in on the treatment page */
   return `<div class="split">
-    <div class="tlist">${keys.map(k => `<button data-t="${esc(k)}" class="${k === curT ? "on" : ""}"><span>${esc(tName(k))}</span><small>${d.prices[k].flat().length}</small></button>`).join("")}</div>
-    <section class="card"><div class="card-h"><h2>${esc(tName(curT))}</h2><a class="b-ghost b-sm" href="https://shop.sublimemedispa.com/pages/treatment?p=${encodeURIComponent(curT)}${Store.changes().count ? "&preview=draft" : ""}#pricing" target="_blank" rel="noopener">View page ↗</a><p>Each list is one price table on the treatment page. Changed rows are highlighted until you publish.</p></div>
-      ${gs.map((g, gi) => `<div class="pgroup"><span class="mono">Price list ${gi + 1}${gs.length > 1 ? " of " + gs.length : ""}</span>
+    <div class="tlist">${keys.map(k => `<button data-t="${esc(k)}" class="${k === curT ? "on" : ""}"><span>${esc(tName(k))}</span><small>${count(k)}</small></button>`).join("")}</div>
+    <section class="card"><div class="card-h"><h2>${esc(tName(curT))}</h2><a class="b-ghost b-sm" href="https://shop.sublimemedispa.com/pages/treatment?p=${encodeURIComponent(curT)}${Store.changes().count ? "&preview=draft" : ""}#pricing" target="_blank" rel="noopener">View page ↗</a><p>Each list is one price table on the treatment page, named by the dropdown and section it sits in. Changed rows are highlighted until you publish.</p></div>
+      ${gs.map((g, gi) => `<div class="pgroup">${lab((M.lists || [])[gi] || `Price list ${gi + 1}`)}
         ${g.map((r, ri) => `<div class="prow ${chg(gi, ri, r) ? "chg" : ""}"><input value="${esc(r.item)}" data-g="${gi}" data-r="${ri}" data-f="item" aria-label="Item" maxlength="90"><input class="pr" value="${esc(r.price)}" data-g="${gi}" data-r="${ri}" data-f="price" aria-label="Price" maxlength="40"><button class="ic" data-rm="${gi}:${ri}" aria-label="Remove row" title="Remove">×</button></div>`).join("")}
         <button class="b-ghost b-sm" style="align-self:flex-start" data-add="${gi}">+ Add a row</button></div>`).join("")}
+      ${Object.entries(adds).map(([k, rows]) => `<div class="pgroup">${lab((dd(k) ? dd(k) + " · " : "") + k, ' <small class="chip plain">New</small>')}
+        ${rows.map((r, ri) => `<div class="prow ${achg(k, ri, r) ? "chg" : ""}"><input value="${esc(r.item)}" data-ak="${esc(k)}" data-r="${ri}" data-f="item" aria-label="Item" maxlength="90" placeholder="e.g. Single treatment"><input class="pr" value="${esc(r.price)}" data-ak="${esc(k)}" data-r="${ri}" data-f="price" aria-label="Price" maxlength="40" placeholder="$0"><button class="ic" data-arm="${esc(k)}" data-r="${ri}" aria-label="Remove row" title="Remove">×</button></div>`).join("")}
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="b-ghost b-sm" data-aadd="${esc(k)}">+ Add a row</button><button class="b-ghost b-sm" data-adel="${esc(k)}">Remove this list</button></div></div>`).join("")}
+      ${left.length ? `<div class="pgroup"><span class="mono">Sections with no price list yet</span><p style="margin:0 0 6px;color:var(--mute);font-size:14px">These treatments are listed in “${esc(left[0][0])}” on the page but show no prices. Add a list and it appears right under that section.</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">${left.map(m => `<button class="b-sec b-sm" data-anew="${esc(m[1])}">+ ${esc(m[1])}</button>`).join("")}</div></div>` : ""}
     </section></div>
     <p class="note">Shop product prices come from Shopify: change those in your Shopify admin and they update here automatically.</p>`;
 };
@@ -419,7 +432,7 @@ V.history = () => {
 
 /* ---------- events ---------- */
 document.addEventListener("click", async e => {
-  const t = e.target.closest("[data-act],[data-edit],[data-up],[data-dn],[data-pedit],[data-pup],[data-pdn],[data-t],[data-add],[data-rm],[data-slot],[data-f],[data-restore],[data-rmm],#pub2");
+  const t = e.target.closest("[data-act],[data-edit],[data-up],[data-dn],[data-pedit],[data-pup],[data-pdn],[data-t],[data-add],[data-rm],[data-anew],[data-aadd],[data-adel],[data-arm],[data-slot],[data-f],[data-restore],[data-rmm],#pub2");
   if (!t || t.closest("#sheet")) return;
   const c = Store.draft(), a = t.dataset;
   if (a.act === "newSlide") { if (route() !== "banners") location.hash = "banners"; return setTimeout(() => editSlide(0, true), 30) }
@@ -436,6 +449,15 @@ document.addEventListener("click", async e => {
   if (a.t) { curT = a.t; return go() }
   if (a.add !== undefined) { c.prices[curT][+a.add].push({ item: "", price: "" }); Store.save(c); go(); const ins = $$(`[data-g="${a.add}"][data-f="item"]`); ins[ins.length - 1].focus(); return }
   if (a.rm) { const [g, r] = a.rm.split(":").map(Number); c.prices[curT][g].splice(r, 1); Store.save(c); return go() }
+  if (a.anew || a.aadd || a.adel || a.arm) { /* price lists added for sections that had none */
+    const A = (c.priceAdds = c.priceAdds || {}), T = (A[curT] = A[curT] || {});
+    if (a.anew) T[a.anew] = [{ item: "Single treatment", price: "" }];
+    if (a.aadd) T[a.aadd].push({ item: "", price: "" });
+    if (a.adel) { if (!confirm(`Remove the ${a.adel} price list?`)) return; delete T[a.adel] }
+    if (a.arm) T[a.arm].splice(+a.r, 1);
+    if (!Object.keys(T).length) delete A[curT];
+    Store.save(c); go(); const k = a.anew || a.aadd; if (k) { const ins = $$(`[data-ak="${CSS.escape(k)}"][data-f="${a.anew ? "price" : "item"}"]`); if (ins.length) ins[ins.length - 1].focus() } return
+  }
   if (a.slot) return editImage(a.slot);
   if (a.f && t.closest("#imgSeg")) { imgF = a.f; return go() }
   if (a.rmm) { if (confirm("Delete this upload? Any photo slot still using it will show a broken image until you change it.")) { await Store.removeMedia(a.rmm); go() } return }
@@ -447,7 +469,9 @@ document.addEventListener("click", async e => {
   }
 });
 document.addEventListener("change", e => { // price edits save on change (each keystroke would re-render)
-  const el = e.target; if (el.dataset.g === undefined || el.closest("#sheet")) return;
+  const el = e.target; if (el.closest("#sheet")) return;
+  if (el.dataset.ak !== undefined) { const c = Store.draft(); c.priceAdds[curT][el.dataset.ak][+el.dataset.r][el.dataset.f] = el.value.trim(); Store.save(c); el.closest(".prow").classList.add("chg"); return }
+  if (el.dataset.g === undefined) return;
   const c = Store.draft(); c.prices[curT][+el.dataset.g][+el.dataset.r][el.dataset.f] = el.value.trim(); Store.save(c);
   el.closest(".prow").classList.add("chg");
 });

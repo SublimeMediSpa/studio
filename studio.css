@@ -301,3 +301,5 @@ button.ly{grid-template-columns:auto 1fr}.ly svg{width:16px;height:16px;flex:non
 @media(max-width:700px){.pal{display:flex;overflow-x:auto;margin:0 -14px;padding:0 14px}.pal button{flex:none;width:82px}.canvas iframe{width:100%!important}.bl-cbar .note{display:none}.bld-top .b-ghost{padding:0 8px}}
 @media(max-width:700px){.lay{max-height:230px;overflow:auto}.bl-l{gap:10px}.bl-l>.note{display:none}}
 .lg-step{display:flex;flex-direction:column;gap:12px}
+/* price list names: dropdown small, treatment bold */
+.plab{display:flex;flex-direction:column;gap:2px;margin-bottom:4px}.plab .mono{font-size:11px}.plab b{font-size:17px;font-weight:600;color:var(--ink,#1d2a24)}.plab small{vertical-align:middle;margin-left:6px}

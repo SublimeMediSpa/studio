@@ -22,7 +22,11 @@ const VAGARO_LINKS = { // her real Vagaro "Buy now" links, taken from her curren
   "Skin Gym Membership":"https://www.vagaro.com/cl/C5V1ZDsLwmdAcc6w8g3R2PqmOOwO0hSNRO8Epsrwb8M=","Laser Hair Removal – 4 Body Areas":"https://www.vagaro.com/cl/rtKwod2voylCqSfoDCCDLV5npoWh1~TtYTIADNzVocg=",
   "memberships":"https://www.vagaro.com/sublimemedispa/memberships","gift":"https://www.vagaro.com/sublimemedispa/gift-certificates" };
 const SQUARE_MAGGIE = "https://book.squareup.com/appointments/04yipo3tnyowq5/location/LEBCXG1PD5FWD/services";
-const txUrl = slug => slug === "sugared" ? SQUARE_MAGGIE : `treatment.html?p=${encodeURIComponent(slug)}`;
+/* injectables are booked with Nurse Evalina on her own website */
+const EVALINA = "https://www.evalinaaesthetics.com/";
+const txUrl = slug => slug === "sugared" ? SQUARE_MAGGIE : slug === "injectables" ? EVALINA : `treatment.html?p=${encodeURIComponent(slug)}`;
+/* partner sites (Evalina, Maggie) open in a new tab wherever they are linked */
+document.addEventListener("click", e => { const a = e.target.closest && e.target.closest("a[href]"); if (a && (a.href.startsWith(EVALINA) || a.href.startsWith(SQUARE_MAGGIE)) && !a.target) { a.target = "_blank"; a.rel = "noopener" } }, true);
 
 /* ---------- header ---------- */
 const page = document.body.dataset.page || "";
@@ -33,7 +37,7 @@ document.body.insertAdjacentHTML("afterbegin", `
     <div class="dd"><a href="treatments.html" class="${page === "treatments" ? "on" : ""}">Treatments</a>
       <div class="mega"><div class="mega-in">${Object.entries(TX).map(([g, l]) => `<div><span class="mono">${g}</span>${l.map(([s, n]) => `<a href="${txUrl(s)}">${n}</a>`).join("")}</div>`).join("")}
         <div class="mega-cta"><span class="mono">Not sure?</span><b>Start with a free consultation.</b><a class="btn" href="book.html#consult">Book a consultation</a></div></div></div></div>
-    <a href="${txUrl("injectables")}" class="${/[?&]p=injectables(&|$)/.test(location.search) ? "on" : ""}">Injectables</a>
+    <a href="${txUrl("injectables")}" target="_blank" rel="noopener">Injectables</a>
     ${navLink("concerns.html", "Skin concerns", "concerns")}${navLink("shop.html", "Shop", "shop")}
     <div class="dd"><a href="memberships.html" class="${["memberships","packages","promotions","gift-cards"].includes(page) ? "on" : ""}">Offers</a>
       <div class="mega small"><div class="mega-in">${[["memberships.html","Memberships"],["packages.html","Treatment packages"],["promotions.html","Promotions"],["gift-cards.html","Gift cards"]].map(([h, n]) => `<a href="${h}">${n}</a>`).join("")}</div></div></div>
@@ -143,9 +147,12 @@ const PRICE = [/^(.+?)\s*[–-]\s*[–-]\s*[–-]\s*\$\s?([\d,.]+)(.*)$/, /^(.+?
 function priceOf(t) { for (const r of PRICE) { const m = t.match(r); if (m && m[1].length < 80) return [m[1].replace(/[\s–-]+$/, ""), "$" + m[2] + (m[3] ? " " + m[3].replace(/^[\s–-]+/, "") : "")] } return null }
 function renderBlocks(blocks, opts = {}) {
   const skip = new RegExp(opts.skip || "^(Schedule your treatment Today!|Still Have Questions\\?)$", "i");
-  let html = "", list = [], prices = [], first = true, gi = 0;
+  let html = "", list = [], prices = [], first = true, gi = 0, sec = null;
+  /* price lists added in Studio for a section that has none (opts.adds: { "Section heading": [{item, price}] }) */
+  const adds = opts.adds || {}, table = rows => `<div class="prices">${rows.filter(r => r.item || r.price).map(r => `<div><span>${esc(r.item)}</span><i></i><b>${esc(r.price)}</b></div>`).join("")}</div>`;
+  const flushSec = () => { if (sec && !sec.had && adds[sec.k] && adds[sec.k].some(r => r.item || r.price)) html += table(adds[sec.k]); sec = null };
   const flushList = () => { if (list.length) { html += `<ul class="bl">${list.map(x => `<li>${x}</li>`).join("")}</ul>`; list = [] } };
-  const flushPrices = () => { if (prices.length) { const o = opts.prices && opts.prices[gi++]; if (o) prices = o.filter(r => r.item || r.price).map(r => [r.item, r.price]); if (prices.length) html += `<div class="prices">${prices.map(([n, p]) => `<div><span>${esc(n)}</span><i></i><b>${esc(p)}</b></div>`).join("")}</div>`; prices = [] } };
+  const flushPrices = () => { if (prices.length) { if (sec) sec.had = true; const o = opts.prices && opts.prices[gi++]; if (o) prices = o.filter(r => r.item || r.price).map(r => [r.item, r.price]); if (prices.length) html += `<div class="prices">${prices.map(([n, p]) => `<div><span>${esc(n)}</span><i></i><b>${esc(p)}</b></div>`).join("")}</div>`; prices = [] } };
   /* clean: no images, no "Book Now" stubs, "●" paragraphs become list items, empty headings dropped */
   const bs = blocks.filter(b => b.t !== "img" && b.x.trim() && !/^(Book Now|Book a consultation|​)$/i.test(b.x.trim()))
     .map(b => b.t === "p" && /^[●•▪]\s*/.test(b.x) ? { t: "li", x: b.x.replace(/^[●•▪]\s*/, "") } : b);
@@ -160,11 +167,11 @@ function renderBlocks(blocks, opts = {}) {
     if (pr && (b.t === "li" || b.t === "p" || /^h[3-6]$/.test(b.t))) { flushList(); prices.push(pr); continue }
     if (b.t === "li") { flushPrices(); if (!/^\/ \$/.test(x)) list.push(esc(x)); continue }
     flushList(); flushPrices();
-    if (b.t === "h1" || b.t === "h2") html += `<h2 class="c-h2">${esc(nice(x))}</h2>`;
-    else if (/^h[3-6]$/.test(b.t)) html += `<h3 class="c-h3">${esc(nice(x))}</h3>`;
+    if (b.t === "h1" || b.t === "h2") { flushSec(); html += `<h2 class="c-h2">${esc(nice(x))}</h2>` }
+    else if (/^h[3-6]$/.test(b.t)) { flushSec(); sec = { k: nice(x), had: false }; html += `<h3 class="c-h3">${esc(nice(x))}</h3>` }
     else html += `<p>${esc(x)}</p>`;
   }
-  flushList(); flushPrices();
+  flushList(); flushPrices(); flushSec();
   return html;
 }
 const PAGES = window.PAGES || {};

@@ -19,6 +19,7 @@
     promotions: (C.promotions || D.promotions || []).filter(live),
     promoPage: { ...D.promoPage, ...(C.promoPage || {}) },
     prices: { ...D.prices, ...(C.prices || {}) },
+    priceAdds: { ...(D.priceAdds || {}), ...(C.priceAdds || {}) },
     images: { ...D.images, ...(C.images || {}) },
     texts: C.texts || {}, // wording she changed in Studio · Edit on page, by textKey()
     live, esc, rich
