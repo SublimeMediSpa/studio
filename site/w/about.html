@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en"><head><meta name="robots" content="noindex,nofollow"><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" type="image/svg+xml" href="favicon.svg"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Raleway:ital,wght@0,200;0,300;0,400;0,500;0,600;0,700;1,300&display=swap" rel="stylesheet"><script src="intro.js"></script><link rel="stylesheet" href="sublime.css?v=67">
+<title>About · Sublime MediSpa</title><meta name="description" content="Expert in skin care since 1992. Meet Cherine and the Sublime MediSpa team."></head>
+<body data-page="about"><main>
+<section class="phead side"><div class="t"><h1 class="aq" id="q">Over 30 years of <em>expert skin care</em></h1><p class="aq-by mono" id="qby"></p><p id="l"></p><p id="l2" class="cred">In 2014, Cherine became a <b>certified medical aesthetician and laser technician</b>, adding advanced clinical skills to more than two decades of hands-on experience. Today, that expertise and genuine care go into every treatment at Sublime.</p></div>
+  <div class="img"><img data-slot="page:about" src="../assets/cherine-sublime-medispa-ottawa.webp" alt="Cherine, founder of Sublime MediSpa" style="object-position:50% 25%"></div></section>
+<div id="secs"></div>
+</main>
+<script src="content.js?v=3"></script><script src="products.js?v=2"></script><script src="shop-config.js?v=1"></script><script src="site-defaults.js?v=1"></script><script>try{var P=window.parent!==window&&window.parent.StudioPage;if(P)window.SITE_LIVE={version:"draft",content:P.content()}}catch(e){}</script><script src="site-content.js?v=2"></script><script src="sublime.js?v=23"></script>
+<script>
+const {esc}=S;const b=S.pageData("about-us").blocks.filter(x=>x.t!=="img");
+document.getElementById("l").textContent=b.find(x=>x.t==="p").x;
+/* her quote is the first thing on the page (Ali, Nov 28) */
+{const q=b.find(x=>x.t==="p"&&/^“/.test(x.x)),by=b.find(x=>x.t==="p"&&/^— /.test(x.x));if(q){document.getElementById("q").textContent=q.x;document.getElementById("qby").textContent=by?by.x:"— Cherine, Founder"}}
+/* sections: (h6 eyebrow) h2 title, then paragraphs / h4 points / h5 steps */
+const secs=[];let eb="",cur=null;
+for(const x of b){if(x.t==="h1")continue;if(x.t==="h6"){eb=x.x;continue}
+ if(x.t==="h2"){cur={eb,h:x.x,p:[],pts:[],steps:[]};secs.push(cur);eb="";continue}if(!cur)continue;
+ if(x.t==="h4")cur.pts.push(x.x.replace(/\s*0$/,""));else if(x.t==="h5")cur.steps.push({h:x.x,p:""});else if(x.t==="p"){if(cur.steps.length)cur.steps.at(-1).p=x.x;else cur.p.push(x.x)}}
+const PT={"Experienced Professionals":"Trained, certified and continuously learning since 1992.","Cutting-Edge Technology":"Candela, Cutera, Cynosure and VISIA, chosen for safety on every skin tone.","Personalized Care":"A plan for your skin, never a one-size package.","Relaxing Atmosphere":"A calm, private clinic in Nepean."};
+/* shorter page (Ali, Nov 28): no Welcome paragraph, no repeated "Over 30 Years" section, no 4 steps; Training & Credentials kept right after her quote */
+const DROP=["Welcome to Sublime MediSpa","Over 30 Years of Expert Skin Care","Training & Credentials"];
+/* Training & Credentials merged into the intro next to her photo, credentials in bold (Ali, Nov 28) */
+secs.forEach(s=>s.steps=[]);
+let h="";secs.forEach((s,i)=>{
+ if(DROP.includes(s.h)){return}
+ const p=s.p.slice(i===0?1:0).map(t=>/^“/.test(t)?`<blockquote>${esc(t)}</blockquote>`:/^— /.test(t)?`<p class="mono" style="color:var(--gold-d)">${esc(t)}</p>`:t.length<45?`<h3 class="c-h3">${esc(t)}</h3>`:`<p>${esc(t)}</p>`).join("");
+ const block=`<div class="eb">${s.eb?`<span class="mono">${esc(s.eb)}</span>`:""}<h2>${esc(s.h)}</h2></div><div class="bd fx">${p}</div>`;
+ if(s.h==="Commitment to Excellence"){window.__pairA=block;window.__pairPts=s.pts;s.pts=[];return}
+ if(s.h==="Our Ongoing Mission"&&window.__pairA){h+=`<section class="split2 duo2"><div class="col">${window.__pairA}</div><div class="col">${block}</div></section>`;if(window.__pairPts&&window.__pairPts.length)h+=`<section class="four">${window.__pairPts.map((t,j)=>`<div><span class="n">0${j+1}</span><b>${esc(t)}</b><p>${PT[t]||""}</p></div>`).join("")}</section>`;return}
+ h+=`<section class="split2">${block}</section>`;
+ if(s.h.startsWith("Welcome"))h+=`<section style="border-top:1px solid var(--line);height:min(60vh,560px);overflow:hidden"><img src="../assets/tx/2026_11_sublime-medispa-clinic-ottawa.webp" alt="Inside the clinic" style="width:100%;height:100%;object-fit:cover"></section>`;
+ if(s.pts.length)h+=`<section class="four">${s.pts.map((t,j)=>`<div><span class="n">0${j+1}</span><b>${esc(t)}</b><p>${PT[t]||""}</p></div>`).join("")}</section>`;
+ if(s.steps.length)h+=`<section class="four green">${s.steps.map((t,j)=>`<div><span class="n">0${j+1}</span><b>${esc(t.h)}</b><p>${esc(t.p)}</p></div>`).join("")}</section>`;
+});
+h+=`<section class="mission"><span class="mono">Meet us</span><p class="serif">Every plan starts with listening. Book a free consultation.</p><a class="btn light" href="book.html#consult" style="margin-top:22px">Book a free consultation</a></section>`;
+document.getElementById("secs").innerHTML=h;S.watch();
+</script><script src="../../studio-edit.js"></script></body></html>

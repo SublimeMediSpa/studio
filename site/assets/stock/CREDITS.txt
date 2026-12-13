@@ -1,0 +1,12 @@
+Placeholder photography for the Sublime MediSpa prototype. Free Unsplash licence (unsplash.com/license).
+Replace with the clinic's own photoshoot before launch.
+eye.jpg        https://unsplash.com/photos/persons-eye-in-close-up-jgD3LciPG0g
+freckles.jpg   https://unsplash.com/photos/person-with-green-eyes-and-freckles-NXEi84bhtq0
+freckles-2.jpg https://unsplash.com/photos/a-close-up-of-a-womans-face-j2LI821SuH4
+skin.jpg       https://unsplash.com/photos/human-skin-with-small-moles-2mzUaunCeI4
+cream.jpg      https://unsplash.com/photos/white-cream-smear-on-beige-surface-kD9qprR6HBI
+cream-white.jpg https://unsplash.com/photos/white-cosmetic-cream-smear-JiqTLjzEH18
+dropper.jpg    https://unsplash.com/photos/yellow-liquid-dripping-from-a-glass-pipette-4SgNC6PLAAA
+bottle.jpg     https://unsplash.com/photos/amber-glass-dropper-bottle-with-blank-label-on-concrete-block-MkuwnDkT1s0
+light.jpg      https://unsplash.com/photos/portrait-of-woman-face-b2bXKspL5MY
+facial.jpg     https://unsplash.com/photos/woman-receiving-facial-mask-treatment-at-spa-Pe9IXUuC6QU

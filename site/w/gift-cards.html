@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en"><head><meta name="robots" content="noindex,nofollow"><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" type="image/svg+xml" href="favicon.svg"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Raleway:ital,wght@0,200;0,300;0,400;0,500;0,600;0,700;1,300&display=swap" rel="stylesheet"><script src="intro.js"></script><link rel="stylesheet" href="sublime.css?v=67">
+<title>Gift cards · Sublime MediSpa</title><meta name="description" content="Give the gift of beautiful skin. Sublime MediSpa gift cards for facials, laser and skin care."></head>
+<body data-page="gift-cards"><main>
+<section class="phead"><div class="t"><h1>Give the gift of <em>glowing skin</em></h1><p id="l"></p></div>
+  <div class="img"><img data-slot="page:gift-cards" src="../assets/stock/cream-white.jpg" alt=""></div></section>
+<div class="sec-label"><h2>Get more with <em>every gift card</em></h2><span class="mono">Until December 31, 2026</span></div>
+<section class="gc" id="gc"></section>
+<section class="four green"><div><span class="n">01</span><b>Choose</b><p>Choose a gift card and complete your purchase securely online.</p></div><div><span class="n">02</span><b>Give</b><p>Give it to someone special, or keep it for your own next visit.</p></div><div><span class="n">03</span><b>Enjoy</b><p>Book the treatment of choice and enjoy the experience.</p></div><div><span class="n">04</span><b>Questions?</b><p>Call (613) 224-7086 or email info@sublimemedispa.com.</p></div></section>
+</main>
+<script src="content.js?v=3"></script><script src="products.js?v=2"></script><script src="shop-config.js?v=1"></script><script src="site-defaults.js?v=1"></script><script>try{var P=window.parent!==window&&window.parent.StudioPage;if(P)window.SITE_LIVE={version:"draft",content:P.content()}}catch(e){}</script><script src="site-content.js?v=2"></script><script src="sublime.js?v=23"></script>
+<script>
+document.getElementById("l").textContent=S.pageData("gift-cards").blocks.find(x=>x.t==="p"&&x.x.length>60).x;
+document.getElementById("gc").innerHTML=[[100,125],[200,250],[500,600],[1000,1300]].map(([g,v])=>`<div><div class="card-v"><span class="lg-w"><span class="a" style="color:#f5eee4">sublime</span><span class="b">MEDISPA</span></span><b>$${g.toLocaleString()}</b></div><span class="v">Give $${g.toLocaleString()} · receive <b>$${v.toLocaleString()} value</b></span><a class="btn" href="${S.VAGARO_LINKS.gift}" target="_blank" rel="noopener" style="align-self:flex-start">Buy gift card ↗</a></div>`).join("");
+</script><script src="../../studio-edit.js"></script></body></html>

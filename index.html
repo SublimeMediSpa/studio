@@ -1,0 +1,48 @@
+<!doctype html>
+<!-- Sublime Studio, the Shopify admin app. Built by tools/build_theme.py; edit tools/studio-app/ and the static site's admin/, not this file. -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="shopify-api-key" content="c777b5fc552ea77ade8a2b8c9de1626b">
+<script src="https://cdn.shopify.com/shopifycloud/app-bridge.js"></script>
+<meta name="robots" content="noindex,nofollow"><link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Raleway:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="studio.css?v=5565d7cfbb">
+<title>Studio · Sublime MediSpa</title>
+<script>
+window.SU = function (href) {
+  var m = /^(?:\.\/|\/)?([a-z0-9-]+)\.html(\?[^#]*)?(#.*)?$/.exec(href || ""); if (!m) return href;
+  var n = m[1], q = m[2] || "", h = m[3] || "";
+  if (n === "index") return "/" + q + h;
+  if (n === "shop") return "/collections/all" + q + h;
+  if (n === "product") { var p = /[?&]p=([^&#]*)/.exec(q), rest = q.replace(/[?&]p=[^&#]*/, "").replace(/^&/, "?"); return "/products/" + (p ? p[1] : "") + (rest.length > 1 ? rest : "") + h }
+  return "/pages/" + n + q + h;
+};
+</script></head>
+<body>
+<div class="login" id="login" hidden>
+  <div class="lg-card">
+    <div class="wm">sublime<span>MEDISPA</span></div>
+    <h1>Studio</h1>
+    <p>Edit the website: photos, prices, banners and promotions.</p>
+    
+    <p class="err" id="lgErr" hidden></p>
+    <small class="note" id="lgNote">Opening Studio…</small>
+  </div>
+</div>
+<div class="app" id="app" hidden>
+  <aside class="side">
+    <a class="wm" href="#overview">sublime<span>STUDIO</span></a>
+    <nav id="nav"></nav>
+    <div class="side-f"><a href="https://shop.sublimemedispa.com/" target="_blank" rel="noopener">View website ↗</a></div>
+  </aside>
+  <main><header class="top" id="top"></header><div id="view" class="view"></div></main>
+  <nav class="tabs" id="tabs"></nav>
+</div>
+<div class="sheet" id="sheet" hidden><div class="sh-scrim" data-close></div><div class="sh-body" role="dialog" aria-modal="true"><div class="sh-head"><h2 id="shTitle"></h2><button class="x" data-close aria-label="Close">×</button></div><div class="sh-in" id="shIn"></div><div class="sh-foot" id="shFoot"></div></div></div>
+<div class="tip" id="tip" role="tooltip" hidden></div>
+<div class="toast" id="toast" role="status"></div>
+<input type="file" id="file" accept="image/*" hidden>
+<script src="site-defaults.js?v=5565d7cfbb"></script>
+<script>window.SUBLIME_SHOPIFY = { store: "https://shop.sublimemedispa.com", assets: "https://shop.sublimemedispa.com/cdn/shop/t/4/assets/" };</script>
+<script src="studio.js?v=5565d7cfbb"></script>
+</body></html>

@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en"><head><meta name="robots" content="noindex,nofollow"><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Treatment · Sublime MediSpa</title><meta name="description" content="">
+<link rel="icon" type="image/svg+xml" href="favicon.svg"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Raleway:ital,wght@0,200;0,300;0,400;0,500;0,600;0,700;1,300&display=swap" rel="stylesheet"><script src="intro.js"></script><link rel="stylesheet" href="sublime.css?v=67"></head>
+<body data-page="treatments"><main id="main"></main>
+<script src="content.js?v=3"></script><script src="products.js?v=2"></script><script src="shop-config.js?v=1"></script><script src="site-defaults.js?v=1"></script><script>try{var P=window.parent!==window&&window.parent.StudioPage;if(P)window.SITE_LIVE={version:"draft",content:P.content()}}catch(e){}</script><script src="site-content.js?v=2"></script><script src="sublime.js?v=23"></script>
+<script>
+// treatments the clinic no longer offers: send visitors to the closest page
+{const R={"laser-treatments/laser-hair-removal/elite-iq":"laser-treatments/laser-hair-removal","laser-treatments/laser-hair-removal/candela-gentlemax-pro-plus":"laser-treatments/laser-hair-removal","laser-treatments/gentlemax-pro-plus-5g-lifting":"laser-treatments"},q=new URLSearchParams(location.search).get("p");if(R[q])location.replace("treatment.html?p="+encodeURIComponent(R[q]))}
+const {TX,IMG,txUrl,esc,nameOf,PBY,pcard,VAGARO}=S;
+const slug=new URLSearchParams(location.search).get("p")||"laser-treatments/laser-hair-removal";
+const pg=S.pageData(slug);
+const group=Object.entries(TX).find(([g,l])=>l.some(([s])=>s===slug))?.[0]||(slug==="laser-treatments"?"Laser & light":slug==="skin-care"?"Skin care":"More");
+const name=nameOf(slug);
+/* home care her team would pair with each treatment */
+const REL={
+ "laser-treatments/laser-hair-removal":["is-clinical-sheald-recovery-balm","ultra-calm-cleansing-cream","is-clinical-eclipse-spf-50-translucent","1351474104"],
+ "laser-treatments/limelight-ipl-photo-rejuvenation":["is-clinical-brightening-serum","9496860161","colorescience-sunforgettable®-total-protection™face-shield-spf-50-original","5464171792"],
+ "laser-treatments/laser-genesis":["is-clinical-youth-serum","5464171792","is-clinical-firming-complex","is-clinical-extreme-protect-spf-40"],
+ "laser-treatments/2d-skin-rejuvenation":["1351474104","is-clinical-sheald-recovery-balm","is-clinical-prohealth-serum","1174794376"],
+ "laser-treatments/laser-vein-removal":["1351474104","is-clinical-sheald-recovery-balm","colorescience-sunforgettable®-total-protection™face-shield-spf-50-original","is-clinical-body-complex"],
+ "skin-care/cosmelan-peel-depigmenting-melasma-treatment":["014600000025","9496860161","is-clinical-brightening-serum","colorescience-sunforgettable®-total-protection™face-shield-spf-50-original"],
+ "skin-care/skinpen-microneedling":["procedure-enhancement-system","is-clinical-sheald-recovery-balm","is-clinical-youth-serum","is-clinical-eclipse-spf-50-translucent"],
+ "skin-care/bela-md":["is-clinical-active-serum","is-clinical-cleansing-complex","1351474104","5464171792"],
+ "skin-care/afa-peels":["afa-acne-care","8-57592e-11","901001","is-clinical-sheald-recovery-balm"],
+ "skin-care/chemical-peels":["active-peel-system","is-clinical-sheald-recovery-balm","9250123419","is-clinical-eclipse-spf-50-translucent"],
+ "skin-care/perfect-derma-peel":["is-clinical-sheald-recovery-balm","ultra-calm-cleansing-cream","9250123419","1174794376"],
+ "skin-care/celluma-light-therapy":["is-clinical-active-serum","6-28056e-11","is-clinical-cleansing-complex","1351474104"],
+ "skin-care/facials":["is-clinical-hydra-intensive-cooling-mask","tri-active-exfoliating-mask","9007256543","is-clinical-moisturizing-complex"],
+ "skin-care/fire-ice-facial":["tri-active-exfoliating-mask","is-clinical-hydra-intensive-cooling-mask","is-clinical-youth-serum","is-clinical-eclipse-spf-50-translucent"],
+ "skin-care/dermaplaning":["is-clinical-cleansing-complex-polish","is-clinical-moisturizing-complex","1351474104","is-clinical-eclipse-spf-50-translucent"]
+};
+const rel=(REL[slug]||REL[Object.keys(REL).find(k=>k.startsWith(slug))]||["is-clinical-active-serum","014600000025","is-clinical-sheald-recovery-balm","is-clinical-eclipse-spf-50-translucent"]).map(h=>PBY[h]).filter(Boolean);
+const sib=(Object.entries(TX).find(([g])=>g===group)?.[1]||[]).filter(([s])=>s!==slug&&s!=="sugared").slice(0,3);
+const main=document.getElementById("main");
+if(!pg){main.innerHTML=`<section class="phead solo"><div class="t"><h1>Not <em>found</em></h1><p>That treatment page doesn't exist. <a class="ul" href="treatments.html">See all treatments</a></p></div></section>`}
+else{
+  document.title=`${name} · Sublime MediSpa`;document.querySelector('meta[name=description]').content=pg.desc;
+  const {body,faq}=S.splitPage(pg.blocks);
+  const html=S.renderBlocks(body,{prices:(window.SITE&&SITE.prices[slug])||null});
+  const priced=/class="prices"/.test(html);
+  const heads=[...html.matchAll(/<h2 class="c-h2">(.*?)<\/h2>/g)].map(m=>m[1]).slice(0,6);
+  let k=0;const htmlA=html.replace(/<h2 class="c-h2">/g,()=>`<h2 class="c-h2" id="s${k++}">`);
+  const hub=group==="Laser & light"?"laser-treatments":group==="Skin care"?"skin-care":null;
+  main.innerHTML=`
+  <section class="phead"><div class="t"><span class="crumbs"><a href="index.html">Home</a> / <a href="treatments.html">Treatments</a>${hub&&hub!==slug?` / <a href="${txUrl(hub)}">${group}</a>`:""}</span>
+    <h1>${esc(name)}</h1><p>${esc(pg.desc)}</p>
+    <div class="row" style="display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin-top:6px"><a class="btn" href="book.html#consult">Book a free consultation</a>${priced?`<a class="ul mono" href="#pricing">See pricing</a>`:""}</div></div>
+    <div class="img"><img data-edit="tx:${slug}" src="${IMG[slug]||"../assets/stock/cream.jpg"}" alt=""></div></section>
+  <section class="art"><div class="body">${htmlA.replace(/<div class="prices">/,'<div class="prices" id="pricing">')}
+    ${faq.length?`<h2 class="c-h2">Your questions</h2><div class="faqs">${S.faqHtml(faq)}</div>`:""}</div>
+    <aside class="side"><div class="card"><span class="mono">${group}</span><b>${esc(name)}</b>
+      <div class="facts"><div><span>Consultation</span><b>Free</b></div><div><span>New clients</span><b>10% off first treatment</b></div></div>
+      <a class="btn" href="book.html?t=${encodeURIComponent(slug)}#consult">Book a consultation</a><a class="ul" href="tel:+16132247086">Or call (613) 224-7086</a>
+      ${heads.length>1?`<span class="mono" style="margin-top:8px">On this page</span><div class="toc">${heads.map((h,i)=>`<a href="#s${i}">${h}</a>`).join("")}</div>`:""}</div></aside></section>
+  ${rel.length?`<div class="sec-label"><h2>Keep the results <em>at home</em></h2><a class="mono ul" href="shop.html">Shop all</a></div><section class="grid">${rel.map(pcard).join("")}</section>`:""}
+  ${sib.length?`<div class="sec-label"><h2>More <em>${group==="More"?"treatments":group.toLowerCase()}</em></h2><a class="mono ul" href="treatments.html">All treatments</a></div>
+  <section class="cards">${sib.map(([s])=>`<a href="${txUrl(s)}"><div class="ph"><img data-edit="tx:${s}" loading="lazy" src="${IMG[s]||"../assets/stock/cream.jpg"}" alt=""></div><div class="tx"><b>${esc(nameOf(s))}</b><p>${esc((S.pageData(s)?.desc||"").slice(0,140))}</p><span class="go">Learn more →</span></div></a>`).join("")}</section>`:""}`;
+  /* fold each section into an open/close panel so the page isn't one long scroll; the first stays open */
+  const bd=main.querySelector(".art .body");[...bd.querySelectorAll(":scope>h2.c-h2")].forEach((h,i)=>{
+    if(h.nextElementSibling&&h.nextElementSibling.classList.contains("faqs"))return;
+    const d=document.createElement("details");d.className="acc";if(i===0)d.open=true;if(h.id)d.id=h.id;
+    const sm=document.createElement("summary");sm.innerHTML=`<span>${h.innerHTML}</span><i aria-hidden="true"></i>`;d.appendChild(sm);
+    const wrap=document.createElement("div");wrap.className="acc-b";d.appendChild(wrap);
+    let n=h.nextElementSibling;while(n&&!(n.tagName==="H2")){const nx=n.nextElementSibling;wrap.appendChild(n);n=nx}
+    if(wrap.querySelector("#pricing")){d.dataset.pricing="1"}
+    h.replaceWith(d)});
+  const openTo=id=>{const t=document.getElementById(id);if(!t)return;const d=t.closest("details")||t;if(d.tagName==="DETAILS")d.open=true;setTimeout(()=>d.scrollIntoView({behavior:"smooth",block:"start"}),30)};
+  main.addEventListener("click",e=>{const a=e.target.closest('a[href^="#"]');if(!a)return;const id=a.getAttribute("href").slice(1);if(!id||!document.getElementById(id))return;e.preventDefault();openTo(id)});
+}
+S.watch();
+</script><script src="../../studio-edit.js"></script></body></html>

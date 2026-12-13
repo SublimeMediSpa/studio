@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en"><head><meta name="robots" content="noindex,nofollow"><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" type="image/svg+xml" href="favicon.svg"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Raleway:ital,wght@0,200;0,300;0,400;0,500;0,600;0,700;1,300&display=swap" rel="stylesheet"><script src="intro.js"></script><link rel="stylesheet" href="sublime.css?v=67">
+<title>Treatment packages · Sublime MediSpa</title><meta name="description" content="Treatment packages at Sublime MediSpa: DermaGen, Genesis Glow, Bela MD Platinum, Fire & Ice, MicroGen and Skin Renew."></head>
+<body data-page="packages"><main>
+<section class="phead"><div class="t"><h1>Treatment <em>packages</em></h1><p id="l"></p></div>
+  <div class="img"><img data-slot="page:packages" src="../assets/stock/bottle.jpg" alt=""></div></section>
+<section class="cards" id="pk"></section>
+<section class="mission"><span class="mono">Gift one</span><p class="serif">Packages make a thoughtful gift. Ask us about pairing one with a gift card.</p><a class="btn light" href="gift-cards.html" style="margin-top:22px">Gift cards</a></section>
+</main>
+<script src="content.js?v=3"></script><script src="products.js?v=2"></script><script src="shop-config.js?v=1"></script><script src="site-defaults.js?v=1"></script><script>try{var P=window.parent!==window&&window.parent.StudioPage;if(P)window.SITE_LIVE={version:"draft",content:P.content()}}catch(e){}</script><script src="site-content.js?v=2"></script><script src="sublime.js?v=23"></script>
+<script>
+const {esc,IMG,txUrl}=S;const b=S.pageData("service-packages").blocks;
+document.getElementById("l").textContent=b.find(x=>x.t==="p").x;
+/* what each package is built around (from the names on her page) */
+const BASE={"DermaGen":["skin-care/dermaplaning","laser-treatments/laser-genesis"],"Genesis Glow":["laser-treatments/laser-genesis","skin-care/bela-md"],"Bela MD Platinum":["skin-care/bela-md"],"Fire & Ice":["skin-care/fire-ice-facial"],"MicroGen":["skin-care/skinpen-microneedling","laser-treatments/laser-genesis"],"Skin Renew":["skin-care/chemical-peels","skin-care/facials"]};
+const pk=b.filter(x=>x.t==="h2"&&/Package \$/.test(x.x)).map(x=>{const m=x.x.match(/^(.*?) Package \$([\d,]+)/);return{n:m[1],pr:m[2]}});
+document.getElementById("pk").innerHTML=pk.map(p=>{const s=BASE[p.n]||[];const v=S.VAGARO_LINKS[p.n];return `<a href="${v||"book.html?t="+encodeURIComponent(s[0]||"")+"#consult"}"${v?' target="_blank" rel="noopener"':""}><div class="ph"><img loading="lazy" src="${IMG[s[0]]||"../assets/stock/cream.jpg"}" alt=""></div><div class="tx"><span class="meta">Package</span><b>${esc(p.n)}</b><div class="offer-price"><b>$${p.pr}</b></div><p>Built around ${s.map(x=>esc(S.nameOf(x))).join(" and ")}. Full details at your consultation.</p><span class="go">${v?"Buy this package ↗":"Ask about this package →"}</span></div></a>`}).join("");
+</script><script src="../../studio-edit.js"></script></body></html>
