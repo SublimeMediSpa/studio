@@ -50,7 +50,7 @@ async function loadAll() {
       history: metafield(namespace: "${SP.ns}", key: "history") { value } }
     themes(first: 1, roles: [MAIN]) { nodes { files(filenames: ["assets/stock--light.jpg", "assets/live-content.js"]) { nodes { filename body {
       ... on OnlineStoreThemeFileBodyUrl { url } ... on OnlineStoreThemeFileBodyText { content } } } } } }
-    files(first: 100, sortKey: CREATED_AT, reverse: true, query: "media_type:IMAGE") { nodes { id alt createdAt fileStatus ... on MediaImage { image { url } } } }
+    files(first: 250, sortKey: CREATED_AT, reverse: true, query: "media_type:IMAGE") { pageInfo { hasNextPage endCursor } nodes { id alt createdAt fileStatus ... on MediaImage { image { url } } } }
   }`);
   K.shop = d.shop.id;
   const tf = ((((d.themes || {}).nodes || [])[0] || {}).files || {}).nodes || [], by = n => (tf.find(f => f.filename === n) || {}).body || {};
@@ -67,6 +67,18 @@ async function loadAll() {
   K.draft = jparse(d.shop.draft && d.shop.draft.value) || LS.get("sublime.draft", null); // drafts follow her between laptops
   if (K.draft) tidy(K.draft);
   K.media = ((d.files || {}).nodes || []).filter(f => (f.alt || "").startsWith(MEDIA_ALT) && f.image && f.image.url).map(toMedia);
+  if (d.files && d.files.pageInfo && d.files.pageInfo.hasNextPage) moreMedia(d.files.pageInfo.endCursor); // the rest of her uploads (hundreds, with the year folders) load in the background
+}
+async function moreMedia(after) {
+  try {
+    while (after) {
+      const f = (await gql(`query($a: String) { files(first: 250, after: $a, sortKey: CREATED_AT, reverse: true, query: "media_type:IMAGE") { pageInfo { hasNextPage endCursor } nodes { id alt createdAt fileStatus ... on MediaImage { image { url } } } } }`, { a: after })).files;
+      const have = new Set(K.media.map(m => m.id));
+      K.media.push(...f.nodes.filter(x => (x.alt || "").startsWith(MEDIA_ALT) && x.image && x.image.url && !have.has(x.id)).map(toMedia));
+      after = f.pageInfo.hasNextPage ? f.pageInfo.endCursor : null;
+    }
+    if (typeof route === "function" && route() === "images") go();
+  } catch {}
 }
 let draftT = null, draftP = Promise.resolve();
 function pushDraft() { clearTimeout(draftT); draftT = setTimeout(flushDraft, 1500) } // saved to Shopify a moment after she stops typing
@@ -184,7 +196,7 @@ const groupOf = r => Object.keys(SUBS).find(g => SUBS[g].some(x => x[0] === r)) 
 const EDIT = ["banners", "promotions", "prices", "images", "history"];
 
 /* ---------- toast / sheet ---------- */
-let tt; function toast(m, ms = 2600) { const t = $("#toast"); t.textContent = m; t.classList.add("on"); clearTimeout(tt); tt = setTimeout(() => t.classList.remove("on"), ms) }
+let tt, quietToast = false; function toast(m, ms = 2600) { if (quietToast) return; const t = $("#toast"); t.textContent = m; t.classList.add("on"); clearTimeout(tt); tt = setTimeout(() => t.classList.remove("on"), ms) }
 function sheet(title, body, foot) { $("#shTitle").textContent = title; $("#shIn").innerHTML = body; $("#shFoot").innerHTML = foot || ""; $("#sheet").hidden = false; document.body.style.overflow = "hidden"; setTimeout(() => { const f = $("#shIn input,#shIn textarea"); if (f && matchMedia("(min-width:901px)").matches) f.focus() }, 60) }
 function closeSheet() { $("#sheet").hidden = true; document.body.style.overflow = "" }
 document.addEventListener("click", e => { if (e.target.closest("[data-close]")) closeSheet() });
@@ -204,6 +216,31 @@ async function upload() {
   toast("Preparing image…", 1500);
   const data = await resize(f), m = { id: uid("m"), src: data, name: f.name.replace(/\.[^.]+$/, ""), at: Date.now() };
   return (await Store.addMedia(m)) ? m : null;
+}
+/* folder upload: a whole year's folder at once; each photo is tagged with the year ("2023 · name") so Uploads can show one year at a time */
+const YR = m => { const x = /^(\d{4}) · (.*)$/.exec(m.name || ""); return x ? { year: x[1], base: x[2] } : { year: "", base: m.name || "" } };
+const thumb = u => /cdn\.shopify\.com|\/cdn\/shop\//.test(u) ? u + (u.includes("?") ? "&" : "?") + "width=360" : u;
+let upYear = "all";
+const UPF = { busy: false, done: 0, total: 0, skipped: 0, failed: [] };
+function pickFolder() { return new Promise(res => { const f = document.createElement("input"); f.type = "file"; f.multiple = true; f.webkitdirectory = true; f.onchange = () => res([...f.files]); f.click() }) }
+async function uploadFolder() {
+  if (UPF.busy) return;
+  const files = await pickFolder(); if (!files.length) return;
+  const isImg = f => /^image\//.test(f.type) && /\.(jpe?g|png|webp|gif|avif)$/i.test(f.name);
+  const top = (files[0].webkitRelativePath || "").split("/")[0], guess = /^(19|20)\d{2}$/.test(top) ? top : "";
+  const year = (prompt("Which year are these photos from?", guess || String(new Date().getFullYear())) || "").trim();
+  if (!/^(19|20)\d{2}$/.test(year)) { if (year) toast("Type a year like 2023."); return }
+  const have = new Set(Store.media().map(m => m.name)), base = f => f.name.replace(/\.[^.]+$/, "");
+  const todo = files.filter(isImg).filter(f => !have.has(`${year} · ${base(f)}`)); // already uploaded: skipped, so it can be run again
+  Object.assign(UPF, { busy: true, done: 0, total: todo.length, skipped: files.length - todo.length, failed: [] }); upYear = year; go();
+  quietToast = true; // one summary at the end, not a toast per photo
+  let i = 0; const worker = async () => { while (i < todo.length) { const f = todo[i++];
+    try { const m = { id: uid("m"), src: await resize(f, 2000, .84), name: `${year} · ${base(f)}`, at: Date.now() }; if (!(await Store.addMedia(m))) UPF.failed.push(f.name) }
+    catch { UPF.failed.push(f.name) }
+    UPF.done++; const el = $("#upProg"); if (el) el.textContent = `${UPF.done} of ${UPF.total} uploaded`; } };
+  await Promise.all([worker(), worker(), worker()]);
+  quietToast = false; UPF.busy = false;
+  toast(`${year}: ${UPF.done - UPF.failed.length} uploaded${UPF.failed.length ? `, ${UPF.failed.length} didn't (see Uploads)` : ""}.`, 6000); go();
 }
 // every image she can choose from: her uploads + the site's own photos
 function library() {
@@ -407,8 +444,13 @@ V.images = () => {
   const mine = Store.media();
   return `<section class="card"><div class="card-h"><h2>Photos on your website</h2><div class="seg" id="imgSeg">${[["all", "All"], ["page", "Page headers"], ["tx", "Treatments"]].map(([k, l]) => `<button data-f="${k}" class="${imgF === k ? "on" : ""}">${l}</button>`).join("")}</div><p>Tap a photo to replace it. Banner photos are changed in Banners.</p></div>
     <div class="imgs">${list.map(([k, v]) => `<button class="slot" data-slot="${esc(k)}"><img loading="lazy" src="${src(v.src)}" alt=""><span><b>${esc(v.label)}</b><small>${esc(v.where)}</small></span>${JSON.stringify(v) !== JSON.stringify(L.images[k]) ? '<span class="chip edit">Changed</span>' : JSON.stringify(v) !== JSON.stringify(D.images[k]) ? '<span class="chip plain">Your photo</span>' : ""}</button>`).join("")}</div></section>
-  <section class="card"><div class="card-h"><h2>Your uploads</h2><button class="b-sec b-sm" data-act="upload">Upload images</button><p>${mine.length ? `${mine.length} image${mine.length > 1 ? "s" : ""}. Use them for any banner or photo.` : "Upload your own clinic photos to use anywhere on the site."}</p></div>
-    ${mine.length ? `<div class="pick">${mine.map(m => `<div style="position:relative"><img src="${m.src}" alt="${esc(m.name)}" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;display:block"><button class="ic" data-rmm="${m.id}" style="position:absolute;top:4px;right:4px;background:#fff" aria-label="Delete upload">×</button></div>`).join("")}</div>` : ""}</section>`;
+  ${(() => { const years = [...new Set(mine.map(m => YR(m).year).filter(Boolean))].sort().reverse(), shown = mine.filter(m => upYear === "all" || (upYear === "none" ? !YR(m).year : YR(m).year === upYear)), loose = mine.some(m => !YR(m).year);
+    const tabs = [["all", `All · ${mine.length}`], ...years.map(y => [y, `${y} · ${mine.filter(m => YR(m).year === y).length}`]), ...(years.length && loose ? [["none", "No year"]] : [])];
+    return `<section class="card"><div class="card-h"><h2>Your uploads</h2><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="b-sec b-sm" data-act="upload">Upload images</button><button class="b-sec b-sm" data-act="upfolder"${UPF.busy ? " disabled" : ""}>Upload a year's folder</button></div>
+    <p>${mine.length ? "Use them for any banner or photo. Photos are sorted by year, so you can see what you have and delete what you don't need." : "Upload your own clinic photos to use anywhere on the site."}</p>
+    ${UPF.busy ? `<p><b id="upProg">${UPF.done} of ${UPF.total} uploaded</b>. Keep this page open.</p>` : UPF.failed.length ? `<p class="note">Didn't upload (try again, or the file may be damaged): ${UPF.failed.map(esc).join(", ")}</p>` : ""}
+    ${years.length ? `<div class="seg" id="upSeg">${tabs.map(([k, l]) => `<button data-uy="${k}" class="${upYear === k ? "on" : ""}">${l}</button>`).join("")}</div>` : ""}</div>
+    ${shown.length ? `<div class="pick">${shown.map(m => `<div style="position:relative"><img loading="lazy" src="${thumb(m.src)}" alt="${esc(YR(m).base)}" title="${esc(YR(m).base)}" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;display:block"><button class="ic" data-rmm="${m.id}" style="position:absolute;top:4px;right:4px;background:#fff" aria-label="Delete upload">×</button></div>`).join("")}</div>` : ""}</section>` })()}`;
 };
 function editImage(k) {
   const d = Store.draft(), v = clone(d.images[k]), orig = D.images[k] || { src: v.orig || v.src }; // photos named in Edit on page have no default entry
@@ -435,13 +477,15 @@ V.history = () => {
 
 /* ---------- events ---------- */
 document.addEventListener("click", async e => {
-  const t = e.target.closest("[data-act],[data-edit],[data-up],[data-dn],[data-pedit],[data-pup],[data-pdn],[data-t],[data-add],[data-rm],[data-anew],[data-aadd],[data-adel],[data-arm],[data-slot],[data-f],[data-restore],[data-rmm],#pub2");
+  const t = e.target.closest("[data-act],[data-edit],[data-up],[data-dn],[data-pedit],[data-pup],[data-pdn],[data-t],[data-add],[data-rm],[data-anew],[data-aadd],[data-adel],[data-arm],[data-slot],[data-f],[data-restore],[data-rmm],[data-uy],#pub2");
   if (!t || t.closest("#sheet")) return;
   const c = Store.draft(), a = t.dataset;
   if (a.act === "newSlide") { if (route() !== "banners") location.hash = "banners"; return setTimeout(() => editSlide(0, true), 30) }
   if (a.act === "newPromo") { if (route() !== "promotions") location.hash = "promotions"; return setTimeout(() => editPromo(0, true), 30) }
   if (a.act === "ppEdit") return editPromoPage();
   if (a.act === "upload") { const m = await upload(); if (m) { toast("Uploaded"); go() } return }
+  if (a.act === "upfolder") return uploadFolder();
+  if (a.uy) { upYear = a.uy; return go() }
   if (a.edit !== undefined) return editSlide(+a.edit);
   if (a.pedit !== undefined) return editPromo(+a.pedit);
   const mv = (arr, i, d) => { const [x] = arr.splice(i, 1); arr.splice(i + d, 0, x) };
