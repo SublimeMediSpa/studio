@@ -1169,3 +1169,6 @@ body:not(#_) .ctrl .bars button span{font-size:12px!important}
 .vg-wait i{display:block;height:74px;border-radius:14px;background:linear-gradient(90deg,#f1ece3 25%,#f8f5ef 50%,#f1ece3 75%);background-size:200% 100%;animation:vgw 1.3s linear infinite}
 @keyframes vgw{to{background-position:-200% 0}}
 @media (prefers-reduced-motion:reduce){.vg-wait i{animation:none}}
+/* packages: breathing room between the banner and the cards (Dec 13) */
+body[data-page="packages"] main>.cards{padding-top:72px;gap:52px 22px}
+@media(max-width:760px){body[data-page="packages"] main>.cards{padding-top:40px;gap:36px 14px}}

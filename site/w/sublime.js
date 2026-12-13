@@ -33,6 +33,7 @@ document.body.insertAdjacentHTML("afterbegin", `
     <div class="dd"><a href="treatments.html" class="${page === "treatments" ? "on" : ""}">Treatments</a>
       <div class="mega"><div class="mega-in">${Object.entries(TX).map(([g, l]) => `<div><span class="mono">${g}</span>${l.map(([s, n]) => `<a href="${txUrl(s)}">${n}</a>`).join("")}</div>`).join("")}
         <div class="mega-cta"><span class="mono">Not sure?</span><b>Start with a free consultation.</b><a class="btn" href="book.html#consult">Book a consultation</a></div></div></div></div>
+    <a href="${txUrl("injectables")}" class="${/[?&]p=injectables(&|$)/.test(location.search) ? "on" : ""}">Injectables</a>
     ${navLink("concerns.html", "Skin concerns", "concerns")}${navLink("shop.html", "Shop", "shop")}
     <div class="dd"><a href="memberships.html" class="${["memberships","packages","promotions","gift-cards"].includes(page) ? "on" : ""}">Offers</a>
       <div class="mega small"><div class="mega-in">${[["memberships.html","Memberships"],["packages.html","Treatment packages"],["promotions.html","Promotions"],["gift-cards.html","Gift cards"]].map(([h, n]) => `<a href="${h}">${n}</a>`).join("")}</div></div></div>
@@ -79,7 +80,7 @@ if (document.body.dataset.chrome === "min") { // Garoa-style: ☰ Menu · wordma
   $("header .in").insertBefore(mb, $("header .in").firstChild);
 }
 mnav.innerHTML = `<button class="x" id="mClose" aria-label="Close menu">×</button>
-  <div class="mn-l">${[["index.html","Home"],["treatments.html","Treatments"],["concerns.html","Skin concerns"],["shop.html","Shop"],["packages.html","Packages"],["promotions.html","Promotions"],["gift-cards.html","Gift cards"],["memberships.html","Memberships"],["about.html","About"],["journal.html","Journal"]].map(([h, n], i) => `<a href="${h}" style="--i:${i}">${n}</a>`).join("")}</div>
+  <div class="mn-l">${[["index.html","Home"],["treatments.html","Treatments"],[txUrl("injectables"),"Injectables"],["concerns.html","Skin concerns"],["shop.html","Shop"],["packages.html","Packages"],["promotions.html","Promotions"],["gift-cards.html","Gift cards"],["memberships.html","Memberships"],["about.html","About"],["journal.html","Journal"]].map(([h, n], i) => `<a href="${h}" style="--i:${i}">${n}</a>`).join("")}</div>
   <div class="mn-r"><span class="mono">Visit</span><p>111 Colonnade Road, Suite 200<br>Nepean, Ontario K2E 7M3</p><a href="tel:+16132247086">(613) 224-7086</a><a href="contact.html">Contact</a><a class="btn light" href="book.html#consult">Book a consultation</a></div>`;
 $("#menuBtn").onclick = () => { mnav.classList.add("open"); mnav.setAttribute("aria-hidden", "false") };
 $("#mClose").onclick = () => { mnav.classList.remove("open"); mnav.setAttribute("aria-hidden", "true") };
