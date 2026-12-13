@@ -169,7 +169,9 @@ body[data-chrome="min"] .main-nav,body[data-chrome="min"] header .r .hide{displa
 .h-hero .sl.out{z-index:1}
 .h-hero .sl img{transform:scale(1.14);transition:transform 1.6s var(--ease)}
 .h-hero .sl.on img{transform:scale(1);transition:transform 8s cubic-bezier(.15,.5,.3,1)}
-.h-hero .sl::after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(22,44,34,.18),rgba(22,44,34,.18)),radial-gradient(ellipse at 50% 55%,rgba(22,44,34,.5),rgba(22,44,34,.08) 66%),linear-gradient(transparent 70%,rgba(22,44,34,.45))}
+.h-hero .sl::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 62% 40% at 50% 55%,rgba(22,44,34,.44),rgba(22,44,34,.2) 55%,rgba(22,44,34,0)),linear-gradient(transparent 72%,rgba(22,44,34,.32))}
+/* lighter tint (Dec 12): photos keep their colour; a soft shadow keeps the white text readable */
+.h-hero .sl :is(h1,h2,p,.tag){text-shadow:0 1px 22px rgba(14,28,21,.55),0 0 3px rgba(14,28,21,.3)}
 .h-hero .sl .txt{z-index:2;gap:22px}
 .h-hero .sl h1,.h-hero .sl h2{font:300 clamp(44px,7vw,112px)/.98 Raleway,sans-serif;letter-spacing:-.035em;color:#f5eee4;max-width:1040px}
 .h-hero .sl h2 i,.h-hero .sl h1 i{color:#ead7b0}
@@ -275,3 +277,4 @@ body[data-chrome="min"] .main-nav,body[data-chrome="min"] header .r .hide{displa
 
 /* slider sub-line: 16px on phones too (Ali, Nov 28) */
 @media(max-width:900px){.h-hero .sub{font-size:16px!important}}
+.h-hero .sl p.sub{font-weight:400}
