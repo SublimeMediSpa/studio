@@ -27,8 +27,15 @@ const txUrl = slug => slug === "sugared" ? SQUARE_MAGGIE : `treatment.html?p=${e
 /* ---------- header ---------- */
 const page = document.body.dataset.page || "";
 const navLink = (href, label, key) => `<a href="${href}" class="${page === key ? "on" : ""}">${label}</a>`;
+/* top bar: her current offer, from Studio → Promotions (page header + dates). Falls back to the new-client offer. */
+function annBar() {
+  const W = window.SITE || {}, pp = W.promoPage || {}, on = (W.promotions || []).length > 0, clean = t => String(t || "").replace(/\*/g, "").trim();
+  const e = t => clean(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const [title, when, href, cta] = on && pp.title ? [pp.title, pp.listNote || "", "promotions.html", "View offers"] : ["New clients · 10% off your first treatment", "", "book.html", "Book now"];
+  return `<div class="ann" role="region" aria-label="Current offer"><a class="ann-in" href="${href}"><span class="ann-t">${e(title)}</span>${when ? `<i class="ann-d" aria-hidden="true"></i><span class="ann-w">${e(when)}</span>` : ""}<span class="ann-c">${cta}<svg width="14" height="10" viewBox="0 0 14 10" aria-hidden="true"><path d="M1 5h11M8.5 1.5 12 5 8.5 8.5" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></span></a></div>`;
+}
 document.body.insertAdjacentHTML("afterbegin", `
-<div class="ann mono">New clients · 10% off your first treatment<a class="ul" href="book.html">Book now</a></div>
+${annBar()}
 <header id="hdr"><div class="in">
   <nav class="mono main-nav" aria-label="Main">
     <div class="dd"><a href="treatments.html" class="${page === "treatments" ? "on" : ""}">Treatments</a>
@@ -40,7 +47,7 @@ document.body.insertAdjacentHTML("afterbegin", `
     ${navLink("about.html", "About", "about")}${navLink("journal.html", "Journal", "journal")}
   </nav>
   <a class="logo" href="index.html" aria-label="Sublime MediSpa home"><span class="lg-w"><span class="a">sublime</span><span class="b">MEDISPA</span></span></a>
-  <div class="r mono"><a class="hide" href="tel:+16132247086">(613) 224-7086</a><a class="hide" href="contact.html">Contact</a><button id="bagBtn" class="bag-btn">Bag (<span id="bagN">0</span>)</button><a class="btn" href="book.html">Book</a>
+  <div class="r mono"><a class="hide tel-h" href="tel:+16132247086" aria-label="Call (613) 224-7086"><svg class="tel-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 16.4v2.8a1.9 1.9 0 0 1-2.1 1.9 18.6 18.6 0 0 1-8.1-2.9 18.3 18.3 0 0 1-5.6-5.6A18.6 18.6 0 0 1 2.3 4.5 1.9 1.9 0 0 1 4.2 2.4H7a1.9 1.9 0 0 1 1.9 1.6c.1.9.4 1.8.7 2.6a1.9 1.9 0 0 1-.4 2L8 9.8a15 15 0 0 0 5.6 5.6l1.2-1.2a1.9 1.9 0 0 1 2-.4c.8.3 1.7.6 2.6.7a1.9 1.9 0 0 1 1.6 1.9z"/></svg><span class="tel-t">(613) 224-7086</span></a><a class="hide" href="contact.html">Contact</a><button id="bagBtn" class="bag-btn">Bag (<span id="bagN">0</span>)</button><a class="btn" href="book.html">Book</a>
     <button class="menu-btn" id="menuBtn" aria-label="Open menu">Menu</button></div>
 </div></header>
 <div class="mnav" id="mnav" aria-hidden="true"><button class="x" id="mClose" aria-label="Close menu">×</button>
