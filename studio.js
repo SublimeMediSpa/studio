@@ -135,6 +135,16 @@ const Store = {
   async removeMedia(id) {
     try { ue((await gql(`mutation($ids: [ID!]!) { fileDelete(fileIds: $ids) { userErrors { field message } } }`, { ids: [id] })).fileDelete); K.media = K.media.filter(x => x.id !== id) }
     catch (e) { toast("Couldn't delete: " + e.message) }
+  },
+  async removeMediaMany(ids) { // in groups of 50; returns how many were deleted
+    let n = 0;
+    for (let i = 0; i < ids.length; i += 50) {
+      const part = ids.slice(i, i + 50);
+      ue((await gql(`mutation($ids: [ID!]!) { fileDelete(fileIds: $ids) { deletedFileIds userErrors { field message } } }`, { ids: part })).fileDelete);
+      const gone = new Set(part); K.media = K.media.filter(x => !gone.has(x.id)); n += part.length;
+      const el = document.getElementById("upProg"); if (el) el.textContent = `${n} of ${ids.length} deleted`;
+    }
+    return n;
   }
 };
 function diff(a, b) {
@@ -241,6 +251,19 @@ async function uploadFolder() {
   await Promise.all([worker(), worker(), worker()]);
   quietToast = false; UPF.busy = false;
   toast(`${year}: ${UPF.done - UPF.failed.length} uploaded${UPF.failed.length ? `, ${UPF.failed.length} didn't (see Uploads)` : ""}.`, 6000); go();
+}
+/* delete a whole year of uploads; photos still used on the website (published or in the draft) are kept */
+async function deleteYear(year) {
+  const used = JSON.stringify([Store.live(), Store.draft()]), file = m => String(m.src).split("?")[0].split("/").pop();
+  const all = Store.media().filter(m => YR(m).year === year), inUse = all.filter(m => used.includes(file(m))), del = all.filter(m => !inUse.includes(m));
+  if (!del.length) return toast(inUse.length ? `All ${inUse.length} photos from ${year} are used on the website, so none were deleted.` : `No photos from ${year}.`, 5000);
+  if (!confirm(`Delete ${del.length} photo${del.length > 1 ? "s" : ""} from ${year}?${inUse.length ? `\n\n${inUse.length} used on the website will be kept.` : ""}\n\nThis can't be undone.`)) return;
+  UPF.busy = true; UPF.done = 0; UPF.total = del.length; go(); const el = $("#upProg"); if (el) el.textContent = `0 of ${del.length} deleted`;
+  try {
+    const n = Store.removeMediaMany ? await Store.removeMediaMany(del.map(m => m.id)) : (await Promise.all(del.map(m => Store.removeMedia(m.id)))).length;
+    toast(`Deleted ${n} photo${n > 1 ? "s" : ""} from ${year}.${inUse.length ? ` Kept ${inUse.length} used on the website.` : ""}`, 6000);
+  } catch (e) { toast("Couldn't delete them all: " + e.message, 6000) }
+  UPF.busy = false; if (!Store.media().some(m => YR(m).year === year)) upYear = "all"; go();
 }
 // every image she can choose from: her uploads + the site's own photos
 function library() {
@@ -448,8 +471,9 @@ V.images = () => {
     const tabs = [["all", `All · ${mine.length}`], ...years.map(y => [y, `${y} · ${mine.filter(m => YR(m).year === y).length}`]), ...(years.length && loose ? [["none", "No year"]] : [])];
     return `<section class="card"><div class="card-h"><h2>Your uploads</h2><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="b-sec b-sm" data-act="upload">Upload images</button><button class="b-sec b-sm" data-act="upfolder"${UPF.busy ? " disabled" : ""}>Upload a year's folder</button></div>
     <p>${mine.length ? "Use them for any banner or photo. Photos are sorted by year, so you can see what you have and delete what you don't need." : "Upload your own clinic photos to use anywhere on the site."}</p>
-    ${UPF.busy ? `<p><b id="upProg">${UPF.done} of ${UPF.total} uploaded</b>. Keep this page open.</p>` : UPF.failed.length ? `<p class="note">Didn't upload (try again, or the file may be damaged): ${UPF.failed.map(esc).join(", ")}</p>` : ""}
-    ${years.length ? `<div class="seg" id="upSeg">${tabs.map(([k, l]) => `<button data-uy="${k}" class="${upYear === k ? "on" : ""}">${l}</button>`).join("")}</div>` : ""}</div>
+    ${UPF.busy ? `<p><b id="upProg">${UPF.done} of ${UPF.total}</b>. Keep this page open.</p>` : UPF.failed.length ? `<p class="note">Didn't upload (try again, or the file may be damaged): ${UPF.failed.map(esc).join(", ")}</p>` : ""}
+    ${years.length ? `<div class="seg" id="upSeg">${tabs.map(([k, l]) => `<button data-uy="${k}" class="${upYear === k ? "on" : ""}">${l}</button>`).join("")}</div>` : ""}
+    ${/^\d{4}$/.test(upYear) && !UPF.busy ? `<button class="b-ghost b-sm" data-act="delyear" style="color:#b3261e;align-self:flex-start">Delete all ${upYear} photos</button>` : ""}</div>
     ${shown.length ? `<div class="pick">${shown.map(m => `<div style="position:relative"><img loading="lazy" src="${thumb(m.src)}" alt="${esc(YR(m).base)}" title="${esc(YR(m).base)}" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;display:block"><button class="ic" data-rmm="${m.id}" style="position:absolute;top:4px;right:4px;background:#fff" aria-label="Delete upload">×</button></div>`).join("")}</div>` : ""}</section>` })()}`;
 };
 function editImage(k) {
@@ -485,6 +509,7 @@ document.addEventListener("click", async e => {
   if (a.act === "ppEdit") return editPromoPage();
   if (a.act === "upload") { const m = await upload(); if (m) { toast("Uploaded"); go() } return }
   if (a.act === "upfolder") return uploadFolder();
+  if (a.act === "delyear") return deleteYear(upYear);
   if (a.uy) { upYear = a.uy; return go() }
   if (a.edit !== undefined) return editSlide(+a.edit);
   if (a.pedit !== undefined) return editPromo(+a.pedit);
