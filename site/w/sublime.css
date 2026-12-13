@@ -1133,3 +1133,4 @@ header .tel-h .tel-i{display:none}
 /* phone menu: bigger VISIT label; cream buttons on green get bolder text so they read */
 .mnav .mn-r .mono{font-size:17px!important;letter-spacing:.14em}
 .art .side .card .btn,.mission .btn,.mega-cta .btn,.tier.hi .btn,.four.green .btn,.duo>.green .btn,.duo .green .btn,.how .txt .btn,footer .btn,.mnav .btn{font-weight:650!important;color:#0f2219!important}
+.mnav .mn-r .mono{font-size:22px!important;letter-spacing:.16em;font-weight:500}
