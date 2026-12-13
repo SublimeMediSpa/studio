@@ -587,7 +587,7 @@ NAV.splice(NAV.findIndex(n => n[0] === "images") + 1, 0, ["page", "Edit on page"
    Runs once, from Studio (#journal). Each post keeps its title, address (handle), text, photo, date and Google description.
    Posts already in the blog are skipped, so it is safe to run again. Needs the app's read_content and write_content permissions. */
 const JOURNAL_SRC = "journal-import.json"; // built by tools/build_theme.py from the rendered posts
-const JR = { busy: false, log: [], done: 0, total: 0, blog: null, have: null, err: "" };
+const JR = { busy: false, log: [], done: 0, total: 0, blog: null, have: null, err: "", raw: "" };
 const torontoISO = d => { // 10:00 am Ottawa time on that date (EDT from the 2nd Sunday of March to the 1st Sunday of November)
   const [y, m, day] = d.split("-").map(Number), sun = (mo, n) => { const f = new Date(Date.UTC(y, mo, 1)).getUTCDay(); return 1 + ((7 - f) % 7) + 7 * (n - 1) };
   const t = m * 100 + day, edt = t >= 300 + sun(2, 2) && t < 1100 + sun(10, 1);
@@ -597,7 +597,7 @@ async function jrCheck() {
   try {
     const d = await gql(`{ blogs(first: 1, query: "handle:journal") { nodes { id handle articles(first: 250) { nodes { handle } } } } }`);
     const b = d.blogs.nodes[0]; JR.blog = b ? b.id : null; JR.have = new Set(b ? b.articles.nodes.map(a => a.handle) : []); JR.err = "";
-  } catch (e) { JR.err = /access|allow|scope|permission/i.test(e.message) ? "perm" : e.message }
+  } catch (e) { JR.raw = e.message; JR.err = /access|allow|scope|permission/i.test(e.message) ? "perm" : e.message }
 }
 async function jrRun() {
   if (JR.busy) return; JR.busy = true; JR.log = []; go();
@@ -625,14 +625,14 @@ V.journal = () => {
   const n = JR.have ? JR.have.size : 0, pct = JR.total ? Math.round(JR.done / JR.total * 100) : 0;
   return `<section class="card"><div class="card-h"><h2>Move the Journal to Shopify's blog</h2>
     <p>Copies all the journal posts into Shopify's own blog, with their titles, text, photos, dates and Google descriptions. Each post then has its own web address, so Google can show it. Posts dated in the future are scheduled and appear on their day. New posts are written in Shopify admin: Content › Blog posts.</p></div>
-    ${JR.err === "perm" ? `<p class="note">Studio needs one more permission first (to read and write blog posts). Ask Ali to add it, then approve it when Shopify asks.</p>`
-      : JR.err ? `<p class="note">${esc(JR.err)}</p>`
+    ${JR.err === "perm" ? `<p class="note">Studio needs one more permission first (to read and write blog posts). Ask Ali to add it, then approve it when Shopify asks.</p><p class="note mono" style="font-size:11px">Shopify said: ${esc(JR.raw)}</p><button class="b-sec" id="jrRe">Check again</button>`
+      : JR.err ? `<p class="note">${esc(JR.err)}</p><button class="b-sec" id="jrRe">Check again</button>`
       : `<p>${JR.blog ? `The blog has <b>${n}</b> post${n === 1 ? "" : "s"} so far.` : "There's no Journal blog in Shopify yet. It is created when you start."}</p>
     ${JR.busy ? `<p><b>${JR.done} of ${JR.total}</b> copied (${pct}%). Keep this page open.</p><div style="height:8px;border-radius:8px;background:var(--cell);overflow:hidden"><i style="display:block;height:100%;width:${pct}%;background:var(--green)"></i></div>`
       : `<button class="b-pri" id="jrGo">${n ? "Copy the remaining posts" : "Copy all posts"}</button>`}`}
     ${JR.log.length ? `<p class="note">To check:<br>${JR.log.map(esc).join("<br>")}</p>` : ""}</section>`;
 };
-document.addEventListener("click", e => { if (e.target.closest("#jrGo")) jrRun() });
+document.addEventListener("click", e => { if (e.target.closest("#jrGo")) jrRun(); if (e.target.closest("#jrRe")) { JR.have = null; JR.err = ""; go() } });
 
 window.Studio = { LIVE, sb, Store, esc, rich, src, toast, sheet, closeSheet, svg, go, route, today, ago, tName, D, LS, uid, fmtDate, inlinePicker, library, PAGES_LINKS, SITEish };
 addEventListener("DOMContentLoaded", start);
