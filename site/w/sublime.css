@@ -1158,9 +1158,6 @@ body:not(#_) .mnav .mn-r .mono{font-size:22px!important}
 body:not(#_) .h-shop .meta b{font-size:17px!important}
 body:not(#_) .perks div,body:not(#_) .perks b{font-size:14px!important}
 body:not(#_) .ctrl .bars button span{font-size:12px!important}
-/* page banners: neutral shadow instead of green, lighter */
-.phead:has(.img)::after{background:linear-gradient(rgba(0,0,0,.14),rgba(0,0,0,.14)),radial-gradient(ellipse at 50% 55%,rgba(0,0,0,.42),rgba(0,0,0,.06) 70%)!important}
-.phead:has(.img) :is(h1,p,.mono){text-shadow:0 1px 20px rgba(0,0,0,.45)}
 /* booking: placeholder while Vagaro loads (Dec 13) */
 .bk-widget{position:relative;min-height:420px}
 .vg-wait{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;gap:14px;padding:34px 28px;background:#fff;border-radius:22px;transition:opacity .4s}
