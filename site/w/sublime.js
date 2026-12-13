@@ -27,15 +27,7 @@ const txUrl = slug => slug === "sugared" ? SQUARE_MAGGIE : `treatment.html?p=${e
 /* ---------- header ---------- */
 const page = document.body.dataset.page || "";
 const navLink = (href, label, key) => `<a href="${href}" class="${page === key ? "on" : ""}">${label}</a>`;
-/* top bar: her current offer, from Studio → Promotions (page header + dates). Falls back to the new-client offer. */
-function annBar() {
-  const W = window.SITE || {}, pp = W.promoPage || {}, on = (W.promotions || []).length > 0, clean = t => String(t || "").replace(/\*/g, "").trim();
-  const e = t => clean(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-  const [title, when, href, cta] = on && pp.title ? [pp.title, pp.listNote || "", "promotions.html", "View offers"] : ["New clients · 10% off your first treatment", "", "book.html", "Book now"];
-  return `<div class="ann" role="region" aria-label="Current offer"><a class="ann-in" href="${href}"><span class="ann-t">${e(title)}</span>${when ? `<i class="ann-d" aria-hidden="true"></i><span class="ann-w">${e(when)}</span>` : ""}<span class="ann-c">${cta}<svg width="14" height="10" viewBox="0 0 14 10" aria-hidden="true"><path d="M1 5h11M8.5 1.5 12 5 8.5 8.5" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></span></a></div>`;
-}
 document.body.insertAdjacentHTML("afterbegin", `
-${annBar()}
 <header id="hdr"><div class="in">
   <nav class="mono main-nav" aria-label="Main">
     <div class="dd"><a href="treatments.html" class="${page === "treatments" ? "on" : ""}">Treatments</a>
