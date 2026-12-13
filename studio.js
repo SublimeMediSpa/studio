@@ -72,6 +72,8 @@ let draftT = null, draftP = Promise.resolve();
 function pushDraft() { clearTimeout(draftT); draftT = setTimeout(flushDraft, 1500) } // saved to Shopify a moment after she stops typing
 function flushDraft() { clearTimeout(draftT); const v = K.draft; return draftP = draftP.then(() => setMeta([{ key: "draft", value: v }])).catch(() => {}) }
 /* ---------- store ---------- */
+/* added price lists: the site's starting lists (D.priceAdds) apply until Studio saves its own list for that treatment */
+const withAdds = c => ({ ...(D.priceAdds || {}), ...((c && c.priceAdds) || {}) });
 const PICK = c => ({ slides: c.slides, promotions: c.promotions, promoPage: c.promoPage, prices: c.prices, priceAdds: c.priceAdds || {}, images: c.images });
 const Store = {
   user() { return K.user },
@@ -134,7 +136,8 @@ function diff(a, b) {
   }
   if (JSON.stringify(a.promoPage) !== JSON.stringify(b.promoPage)) { n.promoPage++; list.push("Edited the Promotions page header") }
   for (const s of new Set([...Object.keys(a.prices || {}), ...Object.keys(b.prices || {})])) if (JSON.stringify((a.prices || {})[s]) !== JSON.stringify((b.prices || {})[s])) { n.prices++; list.push(`Updated prices: ${tName(s)}`) }
-  for (const s of new Set([...Object.keys(a.priceAdds || {}), ...Object.keys(b.priceAdds || {})])) if (JSON.stringify((a.priceAdds || {})[s] || {}) !== JSON.stringify((b.priceAdds || {})[s] || {}) && !list.includes(`Updated prices: ${tName(s)}`)) { n.prices++; list.push(`Updated prices: ${tName(s)}`) }
+  const aA = withAdds(a), bA = withAdds(b);
+  for (const s of new Set([...Object.keys(aA), ...Object.keys(bA)])) if (JSON.stringify(aA[s] || {}) !== JSON.stringify(bA[s] || {}) && !list.includes(`Updated prices: ${tName(s)}`)) { n.prices++; list.push(`Updated prices: ${tName(s)}`) }
   for (const s of new Set([...Object.keys(a.images || {}), ...Object.keys(b.images || {})])) if (JSON.stringify((a.images || {})[s]) !== JSON.stringify((b.images || {})[s])) { n.images++; list.push(`Changed image: ${((b.images || {})[s] || (a.images || {})[s]).label}`) }
   for (const s of new Set([...Object.keys(a.texts || {}), ...Object.keys(b.texts || {})])) if (JSON.stringify((a.texts || {})[s]) !== JSON.stringify((b.texts || {})[s])) { const t = (b.texts || {})[s] || (a.texts || {})[s], w = String(t.from || "").slice(0, 48); n.texts++; list.push(`${(b.texts || {})[s] ? "Changed" : "Restored"} text: “${w}${String(t.from || "").length > 48 ? "…" : ""}”${t.where ? " · " + t.where : ""}`) }
   return { n, list, count: list.length };
@@ -373,11 +376,11 @@ function editPromoPage() {
 let curT = Object.keys(D.prices)[0];
 V.prices = () => {
   const d = Store.draft(), L = Store.live(), keys = Object.keys(d.prices), gs = d.prices[curT] || [];
-  const M = (D.priceMeta || {})[curT] || {}, adds = (d.priceAdds || {})[curT] || {}, Ladds = (L.priceAdds || {})[curT] || {};
+  const M = (D.priceMeta || {})[curT] || {}, adds = withAdds(d)[curT] || {}, Ladds = withAdds(L)[curT] || {};
   const chg = (gi, ri, r) => { const o = ((L.prices[curT] || [])[gi] || [])[ri]; return !o || o.item !== r.item || o.price !== r.price };
   const achg = (k, ri, r) => { const o = (Ladds[k] || [])[ri]; return !o || o.item !== r.item || o.price !== r.price };
   const dd = k => ((M.missing || []).find(m => m[1] === k) || [""])[0];
-  const count = k => d.prices[k].flat().length + Object.values((d.priceAdds || {})[k] || {}).flat().length;
+  const count = k => d.prices[k].flat().length + Object.values(withAdds(d)[k] || {}).flat().length;
   const left = (M.missing || []).filter(m => !adds[m[1]]);
   const lab = (t, extra = "") => { const i = t.lastIndexOf(" · "); return `<div class="plab">${i > 0 ? `<span class="mono">${esc(t.slice(0, i))}</span>` : ""}<b>${esc(i > 0 ? t.slice(i + 3) : t)}${extra}</b></div>` };
   /* each list is named by the dropdown and section it sits in on the treatment page */
@@ -450,12 +453,12 @@ document.addEventListener("click", async e => {
   if (a.add !== undefined) { c.prices[curT][+a.add].push({ item: "", price: "" }); Store.save(c); go(); const ins = $$(`[data-g="${a.add}"][data-f="item"]`); ins[ins.length - 1].focus(); return }
   if (a.rm) { const [g, r] = a.rm.split(":").map(Number); c.prices[curT][g].splice(r, 1); Store.save(c); return go() }
   if (a.anew || a.aadd || a.adel || a.arm) { /* price lists added for sections that had none */
-    const A = (c.priceAdds = c.priceAdds || {}), T = (A[curT] = A[curT] || {});
+    const A = (c.priceAdds = withAdds(c)), T = (A[curT] = clone(A[curT] || {}));
     if (a.anew) T[a.anew] = [{ item: "Single treatment", price: "" }];
     if (a.aadd) T[a.aadd].push({ item: "", price: "" });
     if (a.adel) { if (!confirm(`Remove the ${a.adel} price list?`)) return; delete T[a.adel] }
     if (a.arm) T[a.arm].splice(+a.r, 1);
-    if (!Object.keys(T).length) delete A[curT];
+    if (!Object.keys(T).length && !(D.priceAdds || {})[curT]) delete A[curT]; // an emptied starting list stays {} so it doesn't come back
     Store.save(c); go(); const k = a.anew || a.aadd; if (k) { const ins = $$(`[data-ak="${CSS.escape(k)}"][data-f="${a.anew ? "price" : "item"}"]`); if (ins.length) ins[ins.length - 1].focus() } return
   }
   if (a.slot) return editImage(a.slot);
@@ -470,7 +473,7 @@ document.addEventListener("click", async e => {
 });
 document.addEventListener("change", e => { // price edits save on change (each keystroke would re-render)
   const el = e.target; if (el.closest("#sheet")) return;
-  if (el.dataset.ak !== undefined) { const c = Store.draft(); c.priceAdds[curT][el.dataset.ak][+el.dataset.r][el.dataset.f] = el.value.trim(); Store.save(c); el.closest(".prow").classList.add("chg"); return }
+  if (el.dataset.ak !== undefined) { const c = Store.draft(); c.priceAdds = withAdds(c); c.priceAdds[curT] = clone(c.priceAdds[curT]); c.priceAdds[curT][el.dataset.ak][+el.dataset.r][el.dataset.f] = el.value.trim(); Store.save(c); el.closest(".prow").classList.add("chg"); return }
   if (el.dataset.g === undefined) return;
   const c = Store.draft(); c.prices[curT][+el.dataset.g][+el.dataset.r][el.dataset.f] = el.value.trim(); Store.save(c);
   el.closest(".prow").classList.add("chg");
@@ -579,6 +582,57 @@ function opPick(info) {
   };
 }
 NAV.splice(NAV.findIndex(n => n[0] === "images") + 1, 0, ["page", "Edit on page", "image"]);
+
+/* ---------- Journal move: copies the 185 old posts into Shopify's own blog (handle: journal) ----------
+   Runs once, from Studio (#journal). Each post keeps its title, address (handle), text, photo, date and Google description.
+   Posts already in the blog are skipped, so it is safe to run again. Needs the app's read_content and write_content permissions. */
+const JOURNAL_SRC = "journal-import.json"; // built by tools/build_theme.py from the rendered posts
+const JR = { busy: false, log: [], done: 0, total: 0, blog: null, have: null, err: "" };
+const torontoISO = d => { // 10:00 am Ottawa time on that date (EDT from the 2nd Sunday of March to the 1st Sunday of November)
+  const [y, m, day] = d.split("-").map(Number), sun = (mo, n) => { const f = new Date(Date.UTC(y, mo, 1)).getUTCDay(); return 1 + ((7 - f) % 7) + 7 * (n - 1) };
+  const t = m * 100 + day, edt = t >= 300 + sun(2, 2) && t < 1100 + sun(10, 1);
+  return `${d}T10:00:00${edt ? "-04:00" : "-05:00"}`;
+};
+async function jrCheck() {
+  try {
+    const d = await gql(`{ blogs(first: 1, query: "handle:journal") { nodes { id handle articles(first: 250) { nodes { handle } } } } }`);
+    const b = d.blogs.nodes[0]; JR.blog = b ? b.id : null; JR.have = new Set(b ? b.articles.nodes.map(a => a.handle) : []); JR.err = "";
+  } catch (e) { JR.err = /access|allow|scope|permission/i.test(e.message) ? "perm" : e.message }
+}
+async function jrRun() {
+  if (JR.busy) return; JR.busy = true; JR.log = []; go();
+  try {
+    await jrCheck(); if (JR.err) throw new Error(JR.err === "perm" ? "Studio doesn't have permission to write blog posts yet." : JR.err);
+    if (!JR.blog) JR.blog = ue((await gql(`mutation { blogCreate(blog: { title: "Journal", handle: "journal" }) { blog { id } userErrors { field message } } }`)).blogCreate).blog.id;
+    const posts = await (await fetch(JOURNAL_SRC + "?v=" + Date.now())).json();
+    const todo = posts.filter(p => !JR.have.has(p.handle)); JR.total = posts.length; JR.done = posts.length - todo.length;
+    for (const p of todo) {
+      const a = { blogId: JR.blog, title: p.title, handle: p.handle, body: p.body, summary: p.summary ? `<p>${esc(p.summary)}</p>` : null,
+        author: { name: "Sublime MediSpa" }, isPublished: true, publishDate: p.date ? torontoISO(p.date) : null,
+        metafields: p.summary ? [{ namespace: "global", key: "description_tag", type: "single_line_text_field", value: p.summary.slice(0, 320) }] : [] };
+      if (p.image && window.SA) a.image = { url: SA + p.image, altText: p.title };
+      try { ue((await gql(`mutation($a: ArticleCreateInput!) { articleCreate(article: $a) { article { id } userErrors { field message } } }`, { a })).articleCreate); JR.have.add(p.handle) }
+      catch (e) { JR.log.push(`${p.title}: ${e.message}`) }
+      JR.done++; if (route() === "journal") go();
+      await new Promise(r => setTimeout(r, 250));
+    }
+    toast(JR.log.length ? `Done, with ${JR.log.length} to check.` : "All posts are in the Shopify blog.", 6000);
+  } catch (e) { toast(e.message, 7000); JR.log.push(e.message) }
+  JR.busy = false; go();
+}
+V.journal = () => {
+  if (JR.have === null && !JR.err && !JR.busy) { jrCheck().then(() => route() === "journal" && go()); return `<section class="card"><div class="card-h"><h2>Journal</h2><p>Checking the Shopify blog…</p></div></section>` }
+  const n = JR.have ? JR.have.size : 0, pct = JR.total ? Math.round(JR.done / JR.total * 100) : 0;
+  return `<section class="card"><div class="card-h"><h2>Move the Journal to Shopify's blog</h2>
+    <p>Copies all the journal posts into Shopify's own blog, with their titles, text, photos, dates and Google descriptions. Each post then has its own web address, so Google can show it. Posts dated in the future are scheduled and appear on their day. New posts are written in Shopify admin: Content › Blog posts.</p></div>
+    ${JR.err === "perm" ? `<p class="note">Studio needs one more permission first (to read and write blog posts). Ask Ali to add it, then approve it when Shopify asks.</p>`
+      : JR.err ? `<p class="note">${esc(JR.err)}</p>`
+      : `<p>${JR.blog ? `The blog has <b>${n}</b> post${n === 1 ? "" : "s"} so far.` : "There's no Journal blog in Shopify yet. It is created when you start."}</p>
+    ${JR.busy ? `<p><b>${JR.done} of ${JR.total}</b> copied (${pct}%). Keep this page open.</p><div style="height:8px;border-radius:8px;background:var(--cell);overflow:hidden"><i style="display:block;height:100%;width:${pct}%;background:var(--green)"></i></div>`
+      : `<button class="b-pri" id="jrGo">${n ? "Copy the remaining posts" : "Copy all posts"}</button>`}`}
+    ${JR.log.length ? `<p class="note">To check:<br>${JR.log.map(esc).join("<br>")}</p>` : ""}</section>`;
+};
+document.addEventListener("click", e => { if (e.target.closest("#jrGo")) jrRun() });
 
 window.Studio = { LIVE, sb, Store, esc, rich, src, toast, sheet, closeSheet, svg, go, route, today, ago, tName, D, LS, uid, fmtDate, inlinePicker, library, PAGES_LINKS, SITEish };
 addEventListener("DOMContentLoaded", start);

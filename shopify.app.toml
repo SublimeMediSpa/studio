@@ -5,8 +5,8 @@ application_url = "https://sublimemedispa.github.io/studio/"
 embedded = true
 
 [access_scopes]
-# photos (Files), the live theme's photo thumbnails (themes); shop metafields need no extra scope
-scopes = "read_files,write_files,read_themes"
+# photos (Files), the live theme's photo thumbnails (themes), the Journal blog (content); shop metafields need no extra scope
+scopes = "read_files,write_files,read_themes,read_content,write_content"
 
 [access.admin]
 embedded_app_direct_api_access = true

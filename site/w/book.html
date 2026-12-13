@@ -26,7 +26,7 @@
 (()=>{const w=document.getElementById("vgWait"),box=document.getElementById("vgWidget");if(!w||!box)return;const done=()=>w.classList.add("off");setTimeout(done,15000);
 const hook=f=>{if(f.dataset.vgw)return;f.dataset.vgw=1;f.addEventListener("load",()=>setTimeout(done,350))};
 const scan=()=>box.querySelectorAll("iframe").forEach(hook);scan();new MutationObserver(scan).observe(box,{childList:true,subtree:true})})();</script>
-<script src="content.js?v=3"></script><script src="products.js?v=2"></script><script src="shop-config.js?v=1"></script><script src="site-defaults.js?v=2"></script><script>try{var P=window.parent!==window&&window.parent.StudioPage;if(P)window.SITE_LIVE={version:"draft",content:P.content()}}catch(e){}</script><script src="site-content.js?v=3"></script><script src="sublime.js?v=28"></script>
+<script src="content.js?v=3"></script><script src="products.js?v=2"></script><script src="shop-config.js?v=1"></script><script src="site-defaults.js?v=3"></script><script>try{var P=window.parent!==window&&window.parent.StudioPage;if(P)window.SITE_LIVE={version:"draft",content:P.content()}}catch(e){}</script><script src="site-content.js?v=3"></script><script src="sublime.js?v=28"></script>
 <script>
 document.getElementById("sq").href=S.SQUARE_MAGGIE;
 document.querySelectorAll("[data-vg]").forEach(a=>{a.href=S.VAGARO+"/book-now";a.target="_blank";a.rel="noopener"});
