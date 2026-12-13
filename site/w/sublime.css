@@ -1134,3 +1134,27 @@ header .tel-h .tel-i{display:none}
 .mnav .mn-r .mono{font-size:17px!important;letter-spacing:.14em}
 .art .side .card .btn,.mission .btn,.mega-cta .btn,.tier.hi .btn,.four.green .btn,.duo>.green .btn,.duo .green .btn,.how .txt .btn,footer .btn,.mnav .btn{font-weight:650!important;color:#0f2219!important}
 .mnav .mn-r .mono{font-size:22px!important;letter-spacing:.16em;font-weight:500}
+/* ---- readable minimum (Dec 13): nothing important under 14px on any page ---- */
+/* small caps labels, dates, tags, chips, "Read →" links, form labels */
+body:not(#_) .mono,body:not(#_) span.mono,body:not(#_) a.mono,body:not(#_) .meta,body:not(#_) .tx .go,body:not(#_) .tag,body:not(#_) .chip,body:not(#_) .pills a,body:not(#_) .ul-link,body:not(#_) a.ul,body:not(#_) label,body:not(#_) .perks,body:not(#_) .fstate,body:not(#_) .rvw cite,body:not(#_) .ct-o .mono,body:not(#_) .dr-h .mono,body:not(#_) .sec-label .mono{font-size:14px!important}
+/* buttons and pills (the slim header Book button and the bag count stay as they are) */
+body:not(#_) .btn:not(header .btn),body:not(#_) .pill:not(header .pill),body:not(#_) .bk-pill,body:not(#_) .tabs button,body:not(#_) .tbtn,body:not(#_) .nl-row .pill,body:not(#_) .dr-f .btn{font-size:14px!important}
+/* small helper text */
+body:not(#_) .nl-ck,body:not(#_) .nl-ck span,body:not(#_) .dr-f small,body:not(#_) .amt small,body:not(#_) .v b,body:not(#_) span.v,body:not(#_) .row-hint .sm,body:not(#_) .bm small,body:not(#_) .bm em,body:not(#_) .bl li{font-size:14.5px!important}
+/* little numbers (01, 01 / 19) */
+body:not(#_) .nm small,body:not(#_) .rv .n,body:not(#_) span.n{font-size:13.5px!important}
+/* privacy / terms sub-headings were tiny caps */
+body:not(#_) .c-h3{font-size:15px!important}
+/* footer fine print */
+body:not(#_) .fine,body:not(#_) .fine a,body:not(#_) .fine span{font-size:13px!important;letter-spacing:.1em}
+/* closing "Start with a free consultation" section: bigger line and button */
+body:not(#_) .h-end p{font-size:20px!important;max-width:560px}
+body:not(#_) .mag{width:176px;height:176px;font-size:15px!important}body:not(#_) .mag span{font-size:15px!important}
+body:not(#_) .h-hero .txt .tag,body:not(#_) .acts .ghost,body:not(#_) .row-f .ul-link,body:not(#_) .pills a,body:not(#_) form label,body:not(#_) .tx .meta,body:not(#_) .tx .go,body:not(#_) .card a.ul,body:not(#_) .perks,body:not(#_) .perks b{font-size:14px!important}
+body:not(#_) .bm small{font-size:13.5px!important}
+/* keep the labels that were already bigger than the minimum */
+body:not(#_) .crow .tag,body:not(#_) footer .mono,body:not(#_) .eb .mono,body:not(#_) .eyebrow,body:not(#_) .mission .mono,body:not(#_) .nl-t .mono,body:not(#_) .phead .mono,body:not(#_) section>.mono{font-size:15px!important}
+body:not(#_) .mnav .mn-r .mono{font-size:22px!important}
+body:not(#_) .h-shop .meta b{font-size:17px!important}
+body:not(#_) .perks div,body:not(#_) .perks b{font-size:14px!important}
+body:not(#_) .ctrl .bars button span{font-size:12px!important}
