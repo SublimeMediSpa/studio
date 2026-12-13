@@ -169,13 +169,13 @@ const I = {
 };
 const svg = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${I[k]}</svg>`;
 const NAV = [
-  ["grp", "Website"], ["overview", "Home", "home"], ["banners", "Banners", "banner"], ["promotions", "Promotions", "promo"], ["prices", "Prices", "price"], ["images", "Images", "image"], ["history", "Publish history", "hist"],
+  ["grp", "Website"], ["overview", "Home", "home"], ["banners", "Banners", "banner"], ["promotions", "Promotions", "promo"], ["prices", "Prices", "price"], ["images", "Images", "image"], ["journal", "Journal", "report"], ["history", "Publish history", "hist"],
   ["grp", "Insights"], ["live", "Live now", "live"], ["analytics", "Analytics", "chart"], ["conversions", "Bookings & sales", "conv"],
   ["grp", "Shop"], ["shop", "Sales", "bag"], ["products", "Products", "box"], ["customers", "Customers", "user"], ["reports", "Reports", "report"],
   ["grp", "Email"], ["campaigns", "Campaigns", "mail"], ["subscribers", "Subscribers", "people"], ["automations", "Automations", "bolt"]
-].filter(n => n[0] === "grp" ? n[1] === "Website" : ["overview", "banners", "promotions", "prices", "images", "history"].includes(n[0])); // Shopify: orders, customers and email are in Shopify admin
+].filter(n => n[0] === "grp" ? n[1] === "Website" : ["overview", "banners", "promotions", "prices", "images", "journal", "history"].includes(n[0])); // Shopify: orders, customers and email are in Shopify admin
 const SUBS = {
-  edit: [["banners", "Banners"], ["promotions", "Promotions"], ["prices", "Prices"], ["images", "Images"], ["history", "History"]],
+  edit: [["banners", "Banners"], ["promotions", "Promotions"], ["prices", "Prices"], ["images", "Images"], ["journal", "Journal"], ["history", "History"]],
   ins: [["live", "Live now"], ["analytics", "Analytics"], ["conversions", "Bookings & sales"]],
   shop: [["shop", "Sales"], ["products", "Products"], ["customers", "Customers"], ["reports", "Reports"]],
   email: [["campaigns", "Campaigns"], ["subscribers", "Subscribers"], ["automations", "Automations"]]
