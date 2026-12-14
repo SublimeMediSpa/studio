@@ -160,9 +160,10 @@ function renderBlocks(blocks, opts = {}) {
   const nice = x => x === x.toUpperCase() && /[A-Z]{3}/.test(x) ? x.charAt(0) + x.slice(1).toLowerCase().replace(/\b(ottawa|visia|ipl|bela md|afa|is clinical|limelight|gentlemax|elite iq|cosmelan|skinpen|celluma)\b/g, w => w.replace(/\b\w/g, c => c.toUpperCase())) : x;
   for (let i = 0; i < bs.length; i++) {
     const b = bs[i], nx = bs[i + 1];
+    if (b.t === "raw") { flushList(); flushPrices(); flushSec(); html += b.html; continue } /* a section added in Studio (treatment.html) */
     const x = b.x.trim(); if (skip.test(x)) continue;
     if (b.t === "h1") { if (first) { first = false; continue } }
-    if (lvl(b.t) < 9 && (!nx || (lvl(nx.t) <= lvl(b.t) && !/\$\s?\d/.test(nx.x)))) continue;
+    if (lvl(b.t) < 9 && (!nx || nx.t === "raw" || (lvl(nx.t) <= lvl(b.t) && !/\$\s?\d/.test(nx.x)))) { if (/^h[45]$/.test(b.t) && x.length < 90) { flushPrices(); list.push(esc(nice(x))) } continue }
     const pr = /\$\s?\d/.test(x) && !/^\$/.test(x) && x.length < 120 ? priceOf(x) : null;
     if (pr && (b.t === "li" || b.t === "p" || /^h[3-6]$/.test(b.t))) { flushList(); prices.push(pr); continue }
     if (b.t === "li") { flushPrices(); if (!/^\/ \$/.test(x)) list.push(esc(x)); continue }
@@ -255,15 +256,23 @@ const textKey = o => { const r = TXT_ORIG.get(o); return r ? "t:" + (o.closest("
 const TXT_OK = { EM: 1, I: 1, B: 1, STRONG: 1, BR: 1, A: 1, SPAN: 1, U: 1, SMALL: 1 };
 const cleanText = html => { const d = document.createElement("template"); d.innerHTML = String(html || ""); const walk = n => { [...n.childNodes].forEach(c => { if (c.nodeType === 3) return; if (c.nodeType !== 1 || !TXT_OK[c.tagName]) { if (c.nodeType === 1 && /^(DIV|P)$/.test(c.tagName)) { walk(c); c.replaceWith(...(c.previousSibling ? [document.createElement("br")] : []), ...c.childNodes) } else c.remove(); return }
   for (const at of [...c.attributes]) if (!(at.name === "class" || (c.tagName === "A" && at.name === "href" && /^(https?:|tel:|mailto:|[a-z0-9./?#=&%-]+$)/i.test(at.value)) || (c.tagName === "A" && /^(target|rel)$/.test(at.name)))) c.removeAttribute(at.name); walk(c) }) }; walk(d.content); return d.innerHTML.replace(/(<br>)+$/, "").trim() };
+/* lines she typed as "• item" show as a real bulleted list, and a line ending in ":" right before them as its heading (the text itself is unchanged) */
+const fmtList = html => { const L = String(html).split(/<br\s*\/?>/i); if (!L.some(l => /^\s*[•●▪]/.test(l))) return html;
+  const out = []; L.forEach((l, i) => { const t = l.trim(), nx = (L.slice(i + 1).find(x => x.trim()) || "").trim();
+    if (/^[•●▪]/.test(t)) out.push(`<span class="t-li">${t}</span>`);
+    else if (!t) { if (!/^[•●▪]/.test(nx) && out.length && !/t-li|t-lh/.test(out[out.length - 1])) out.push("<br>") }
+    else if (/:\s*$/.test(t) && /^[•●▪]/.test(nx)) out.push(`<b class="t-lh">${t}</b>`);
+    else { if (out.length && !/^<(span|b) class="t-l/.test(out[out.length - 1]) && out[out.length - 1] !== "<br>") out.push("<br>"); out.push(t) } });
+  return out.join("") };
 const applyTexts = root => { const T = SITE.texts || {}; if (!Object.keys(T).length || !root.querySelectorAll) return; const seen = new Set();
   [root, ...root.querySelectorAll("*")].forEach(el => { if (el.nodeType !== 1 || ![...el.childNodes].some(c => c.nodeType === 3 && c.nodeValue.trim())) return; const o = textOwner(el); if (!o || seen.has(o)) return; seen.add(o);
-    const v = T[textKey(o)]; if (v && v.to != null && txtNorm(v.from) === TXT_ORIG.get(o).text && o.dataset.tdone !== "1") { o.innerHTML = cleanText(v.to); o.dataset.tdone = "1" } }) };
+    const v = T[textKey(o)]; if (v && v.to != null && txtNorm(v.from) === TXT_ORIG.get(o).text && o.dataset.tdone !== "1") { o.innerHTML = fmtList(cleanText(v.to)); o.dataset.tdone = "1" } }) };
 applyTexts(document.body);
 new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => n.nodeType === 1 && applyTexts(n)))).observe(document.documentElement, { childList: true, subtree: true });
 const NAME = Object.fromEntries(Object.values(TX).flat());
 const nameOf = slug => NAME[slug] || (PAGES[slug] ? PAGES[slug].title.split(/[|·–-]/)[0].trim() : slug);
 
-window.S = { photoKey, photoPage, applyPhotos, textOwner, textKey, cleanText, txtOrig: o => TXT_ORIG.get(o), $, $$, esc, money, TX, txUrl, IMG, nameOf, VAGARO, VAGARO_LINKS, SQUARE_MAGGIE, PRODUCTS, PBY, pimg, pcard, addToBag, renderBlocks, splitPage, faqHtml, pageData, lead, watch, reveal, wordRise };
+window.S = { fmtList, photoKey, photoPage, applyPhotos, textOwner, textKey, cleanText, txtOrig: o => TXT_ORIG.get(o), $, $$, esc, money, TX, txUrl, IMG, nameOf, VAGARO, VAGARO_LINKS, SQUARE_MAGGIE, PRODUCTS, PBY, pimg, pcard, addToBag, renderBlocks, splitPage, faqHtml, pageData, lead, watch, reveal, wordRise };
 })();
 
 /* ===== dot cursor: a small gold dot that grows into a ring over anything clickable,

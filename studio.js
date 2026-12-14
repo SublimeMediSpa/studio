@@ -86,7 +86,7 @@ function flushDraft() { clearTimeout(draftT); const v = K.draft; return draftP =
 /* ---------- store ---------- */
 /* added price lists: the site's starting lists (D.priceAdds) apply until Studio saves its own list for that treatment */
 const withAdds = c => ({ ...(D.priceAdds || {}), ...((c && c.priceAdds) || {}) });
-const PICK = c => ({ slides: c.slides, promotions: c.promotions, promoPage: c.promoPage, prices: c.prices, priceAdds: c.priceAdds || {}, images: c.images });
+const PICK = c => ({ slides: c.slides, promotions: c.promotions, promoPage: c.promoPage, prices: c.prices, priceAdds: c.priceAdds || {}, images: c.images, tx: c.tx || {} });
 const Store = {
   user() { return K.user },
   published() { return K.pub },
@@ -165,6 +165,7 @@ function diff(a, b) {
   const aA = withAdds(a), bA = withAdds(b);
   for (const s of new Set([...Object.keys(aA), ...Object.keys(bA)])) if (JSON.stringify(aA[s] || {}) !== JSON.stringify(bA[s] || {}) && !list.includes(`Updated prices: ${tName(s)}`)) { n.prices++; list.push(`Updated prices: ${tName(s)}`) }
   for (const s of new Set([...Object.keys(a.images || {}), ...Object.keys(b.images || {})])) if (JSON.stringify((a.images || {})[s]) !== JSON.stringify((b.images || {})[s])) { n.images++; list.push(`Changed image: ${((b.images || {})[s] || (a.images || {})[s]).label}`) }
+  { const aT = withTx(a), bT = withTx(b); for (const s of new Set([...Object.keys(aT), ...Object.keys(bT)])) if (JSON.stringify(aT[s] || {}) !== JSON.stringify(bT[s] || {})) { n.prices++; list.push(`Updated sections: ${tName(s)}`) } }
   for (const s of new Set([...Object.keys(a.texts || {}), ...Object.keys(b.texts || {})])) if (JSON.stringify((a.texts || {})[s]) !== JSON.stringify((b.texts || {})[s])) { const t = (b.texts || {})[s] || (a.texts || {})[s], w = String(t.from || "").slice(0, 48); n.texts++; list.push(`${(b.texts || {})[s] ? "Changed" : "Restored"} text: “${w}${String(t.from || "").length > 48 ? "…" : ""}”${t.where ? " · " + t.where : ""}`) }
   return { n, list, count: list.length };
 }
@@ -179,6 +180,7 @@ const I = {
   banner: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m3 16 5-5 4 4 3-3 6 6"/>',
   promo: '<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="8" cy="8" r="1.5"/>',
   price: '<path d="M4 6h16M4 12h16M4 18h10"/>',
+  page: '<rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M8 8h8M8 12h8M8 16h5"/>',
   image: '<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/>',
   hist: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/>',
   live: '<circle cx="12" cy="12" r="3"/><path d="M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8M8.5 8.5a4.9 4.9 0 0 0 0 7M15.5 8.5a4.9 4.9 0 0 1 0 7"/>',
@@ -195,19 +197,19 @@ const I = {
 };
 const svg = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${I[k]}</svg>`;
 const NAV = [
-  ["grp", "Website"], ["overview", "Home", "home"], ["banners", "Banners", "banner"], ["promotions", "Promotions", "promo"], ["prices", "Prices", "price"], ["images", "Images", "image"], ["journal", "Journal", "report"], ["history", "Publish history", "hist"],
+  ["grp", "Website"], ["overview", "Home", "home"], ["banners", "Banners", "banner"], ["promotions", "Promotions", "promo"], ["prices", "Prices", "price"], ["txpages", "Treatment pages", "page"], ["images", "Images", "image"], ["journal", "Journal", "report"], ["history", "Publish history", "hist"],
   ["grp", "Insights"], ["live", "Live now", "live"], ["analytics", "Analytics", "chart"], ["conversions", "Bookings & sales", "conv"],
   ["grp", "Shop"], ["shop", "Sales", "bag"], ["products", "Products", "box"], ["customers", "Customers", "user"], ["reports", "Reports", "report"],
   ["grp", "Email"], ["campaigns", "Campaigns", "mail"], ["subscribers", "Subscribers", "people"], ["automations", "Automations", "bolt"]
-].filter(n => n[0] === "grp" ? n[1] === "Website" : ["overview", "banners", "promotions", "prices", "images", "journal", "history"].includes(n[0])); // Shopify: orders, customers and email are in Shopify admin
+].filter(n => n[0] === "grp" ? n[1] === "Website" : ["overview", "banners", "promotions", "prices", "txpages", "images", "journal", "history"].includes(n[0])); // Shopify: orders, customers and email are in Shopify admin
 const SUBS = {
-  edit: [["banners", "Banners"], ["promotions", "Promotions"], ["prices", "Prices"], ["images", "Images"], ["journal", "Journal"], ["history", "History"]],
+  edit: [["banners", "Banners"], ["promotions", "Promotions"], ["prices", "Prices"], ["txpages", "Treatment pages"], ["images", "Images"], ["journal", "Journal"], ["history", "History"]],
   ins: [["live", "Live now"], ["analytics", "Analytics"], ["conversions", "Bookings & sales"]],
   shop: [["shop", "Sales"], ["products", "Products"], ["customers", "Customers"], ["reports", "Reports"]],
   email: [["campaigns", "Campaigns"], ["subscribers", "Subscribers"], ["automations", "Automations"]]
 };
 const groupOf = r => Object.keys(SUBS).find(g => SUBS[g].some(x => x[0] === r)) || (/^email-/.test(r) ? "email" : null);
-const EDIT = ["banners", "promotions", "prices", "images", "history"];
+const EDIT = ["banners", "promotions", "prices", "txpages", "images", "history"];
 
 /* ---------- toast / sheet ---------- */
 let tt, quietToast = false; function toast(m, ms = 2600) { if (quietToast) return; const t = $("#toast"); t.textContent = m; t.classList.add("on"); clearTimeout(tt); tt = setTimeout(() => t.classList.remove("on"), ms) }
@@ -475,10 +477,87 @@ V.prices = () => {
     <p class="note">Shop product prices come from Shopify: change those in your Shopify admin and they update here automatically.</p>`;
 };
 
+/* ---------- Treatment pages: sections added to a treatment page (quick facts, price box, tables, a note, a list, photos) ---------- */
+const withTx = c => ({ ...(D.tx || {}), ...((c && c.tx) || {}) });
+const TXT = { facts: "Quick facts", price: "Price box", table: "Table", compare: "Comparison table", note: "Important note", list: "Bulleted list", photos: "Before & after photos" };
+const txKind = x => x.type === "table" && x.style === "compare" ? "compare" : x.type;
+const txNew = k => ({
+  facts: { type: "facts", title: "Quick facts", rows: [{ k: "Downtime", v: "" }, { k: "Results", v: "" }, { k: "Skin types", v: "" }] },
+  price: { type: "price", title: "Pricing", after: "__top", rows: [{ item: "Single treatment", price: "" }], note: "" },
+  table: { type: "table", title: "", after: "__end", intro: "", head: ["Column 1", "Column 2"], rows: [["", ""]] },
+  compare: { type: "table", style: "compare", title: "Packages", after: "__end", intro: "", head: ["", "Option 1", "Option 2", "Option 3"], rows: [["Price", "", "", ""], ["Visits", "", "", ""]] },
+  note: { type: "note", title: "Important", after: "__end", text: "" },
+  list: { type: "list", title: "", after: "__end", intro: "", items: [""] },
+  photos: { type: "photos", title: "Before and after", after: "__end", imgs: [] }
+})[k];
+let curX = (D.treatments.find(t => t.slug !== "injectables") || {}).slug;
+const txSlugs = () => D.treatments.filter(t => t.slug !== "injectables" && (D.txHeads || {})[t.slug]);
+V.txpages = () => {
+  const d = Store.draft(), T = withTx(d)[curX] || {}, S2 = T.sections || [], heads = (D.txHeads || {})[curX] || [], hide = T.hide || [];
+  const cnt = s => ((withTx(d)[s] || {}).sections || []).length;
+  const inp = (v, f, i, ph = "", extra = "") => `<input value="${esc(v)}" data-xs="${i}" data-xf="${f}" placeholder="${esc(ph)}" ${extra}>`;
+  const where = (x, i) => x.type === "facts" ? `<span class="note" style="margin:0">Shows at the top of the page</span>` : `<label class="f" style="margin:0"><span>Shows</span><select data-xs="${i}" data-xf="after">
+      <option value="__top"${x.after === "__top" ? " selected" : ""}>At the top of the page</option>
+      ${heads.filter(h => !hide.includes(h)).map(h => `<option value="${esc(h)}"${x.after === h ? " selected" : ""}>After “${esc(h)}”</option>`).join("")}
+      <option value="__end"${!x.after || x.after === "__end" || (x.after !== "__top" && !heads.includes(x.after)) ? " selected" : ""}>Before the questions</option></select></label>`;
+  const body = (x, i) => {
+    const rowBtns = (kind) => `<button class="b-ghost b-sm" style="align-self:flex-start" data-xa="addrow" data-xs="${i}">+ Add a ${kind}</button>`;
+    if (x.type === "facts") return (x.rows || []).map((r, ri) => `<div class="prow" style="grid-template-columns:minmax(120px,200px) 1fr auto">${inp(r.k, "k", i, "Label", `data-xr="${ri}"`)}${inp(r.v, "v", i, "What to say", `data-xr="${ri}"`)}<button class="ic" data-xa="rmrow" data-xs="${i}" data-xr="${ri}" title="Remove">×</button></div>`).join("") + rowBtns("fact");
+    if (x.type === "price") return (x.rows || []).map((r, ri) => `<div class="prow">${inp(r.item, "item", i, "e.g. Single treatment", `data-xr="${ri}"`)}${inp(r.price, "price", i, "$0", `data-xr="${ri}" class="pr"`)}<button class="ic" data-xa="rmrow" data-xs="${i}" data-xr="${ri}" title="Remove">×</button></div>`).join("") + rowBtns("price") + `<label class="f"><span>Small note under the prices (optional)</span>${inp(x.note || "", "note", i, "e.g. Prices include tax")}</label>`;
+    if (x.type === "table") { const n = (x.head || []).length;
+      return `<label class="f"><span>Intro line (optional)</span>${inp(x.intro || "", "intro", i)}</label>
+        <div class="xtbl" style="--n:${n}"><div class="xrow xh">${(x.head || []).map((h, ci) => `<input value="${esc(h)}" data-xs="${i}" data-xf="head" data-xc="${ci}" placeholder="${x.style === "compare" && ci === 0 ? "(row names)" : "Column name"}">`).join("")}<span></span></div>
+        ${(x.rows || []).map((r, ri) => `<div class="xrow">${(x.head || []).map((_, ci) => `<textarea rows="1" data-xs="${i}" data-xf="cell" data-xr="${ri}" data-xc="${ci}">${esc(r[ci] || "")}</textarea>`).join("")}<button class="ic" data-xa="rmrow" data-xs="${i}" data-xr="${ri}" title="Remove row">×</button></div>`).join("")}</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">${rowBtns("row").replace(' style="align-self:flex-start"', "")}<button class="b-ghost b-sm" data-xa="addcol" data-xs="${i}">+ Add a column</button>${n > 1 ? `<button class="b-ghost b-sm" data-xa="rmcol" data-xs="${i}">Remove last column</button>` : ""}</div>` }
+    if (x.type === "note") return `<label class="f"><span>Note</span><textarea rows="3" data-xs="${i}" data-xf="text">${esc(x.text || "")}</textarea></label>`;
+    if (x.type === "list") return `<label class="f"><span>Intro line (optional)</span>${inp(x.intro || "", "intro", i)}</label>` + (x.items || []).map((v, ri) => `<div class="prow" style="grid-template-columns:1fr auto">${inp(v, "item", i, "One point", `data-xr="${ri}"`)}<button class="ic" data-xa="rmrow" data-xs="${i}" data-xr="${ri}" title="Remove">×</button></div>`).join("") + rowBtns("point");
+    if (x.type === "photos") return `<div class="xba">${(x.imgs || []).map((m, ri) => `<div><img src="${src(m.src)}" alt="">${inp(m.alt || "", "alt", i, "Caption (optional)", `data-xr="${ri}"`)}<button class="b-ghost b-sm" data-xa="rmrow" data-xs="${i}" data-xr="${ri}">Remove</button></div>`).join("")}</div><button class="b-sec b-sm" style="align-self:flex-start" data-xa="addimg" data-xs="${i}">+ Add a photo</button><div class="xpick" data-xs="${i}" hidden></div>`;
+    return "";
+  };
+  return `<div class="split">
+    <div class="tlist">${txSlugs().map(t => `<button data-xt="${esc(t.slug)}" class="${t.slug === curX ? "on" : ""}"><span>${esc(t.name)}</span><small>${cnt(t.slug) || ""}</small></button>`).join("")}</div>
+    <section class="card"><div class="card-h"><h2>${esc(tName(curX))}</h2><a class="b-ghost b-sm" href="https://shop.sublimemedispa.com/pages/treatment?p=${encodeURIComponent(curX)}${Store.changes().count ? "&preview=draft" : ""}" target="_blank" rel="noopener">View page ↗</a>
+      <p>Add sections to this treatment page. Each one shows on the page once it has words in it, in the spot you choose. Wording already on the page is still changed with Edit on page.</p></div>
+      ${S2.map((x, i) => `<div class="pgroup xsec${x.hidden ? " off" : ""}"><div class="xsec-h"><span class="chip plain">${TXT[txKind(x)]}</span>${x.type === "note" || x.type === "facts" ? inp(x.title || "", "title", i, x.type === "note" ? "Important" : "Quick facts") : inp(x.title || "", "title", i, "Section heading")}
+          <span class="xsec-b"><button class="ic" data-xa="up" data-xs="${i}" title="Move up"${i ? "" : " disabled"}>↑</button><button class="ic" data-xa="dn" data-xs="${i}" title="Move down"${i < S2.length - 1 ? "" : " disabled"}>↓</button><button class="b-ghost b-sm" data-xa="hide" data-xs="${i}">${x.hidden ? "Show" : "Hide"}</button><button class="ic" data-xa="del" data-xs="${i}" title="Delete section">×</button></span></div>
+        ${where(x, i)}${body(x, i)}</div>`).join("")}
+      <div class="pgroup"><span class="mono">Add a section</span><div style="display:flex;gap:8px;flex-wrap:wrap">${Object.entries(TXT).map(([k, v]) => `<button class="b-sec b-sm" data-xa="new" data-xk="${k}">+ ${v}</button>`).join("")}</div></div>
+      ${heads.length ? `<div class="pgroup"><span class="mono">Sections from the old page</span><p class="note" style="margin:0 0 6px">Untick a section to hide it, for example once a new table replaces it.</p>
+        <div class="xold">${heads.map(h => `<label><input type="checkbox" data-xhide="${esc(h)}"${hide.includes(h) ? "" : " checked"}> ${esc(h)}</label>`).join("")}</div></div>` : ""}
+    </section></div>`;
+};
+const txSave = (fn, rerender = true) => { const c = Store.draft(); c.tx = withTx(c); const T = c.tx[curX] = clone(c.tx[curX] || {}); T.sections = T.sections || []; fn(T); Store.save(c); if (rerender) go() };
+document.addEventListener("click", e => {
+  const t = e.target.closest("[data-xt],[data-xa]"); if (!t || t.closest("#sheet") || route() !== "txpages") return;
+  const a = t.dataset, i = +a.xs, r = +a.xr;
+  if (a.xt) { curX = a.xt; return go() }
+  if (a.xa === "new") return txSave(T => T.sections.push({ id: uid("x"), ...txNew(a.xk) }));
+  if (a.xa === "addimg") { const box = document.querySelector(`.xpick[data-xs="${i}"]`); return inlinePicker(box, "", s => txSave(T => T.sections[i].imgs.push({ src: s, alt: "" }))) }
+  txSave(T => { const x = T.sections[i], mv = d => { const [y] = T.sections.splice(i, 1); T.sections.splice(i + d, 0, y) };
+    if (a.xa === "up") mv(-1); if (a.xa === "dn") mv(1);
+    if (a.xa === "hide") x.hidden = !x.hidden;
+    if (a.xa === "del") { if (!confirm(`Delete the “${x.title || TXT[txKind(x)]}” section?`)) return; T.sections.splice(i, 1) }
+    if (a.xa === "addrow") { if (x.type === "facts") x.rows.push({ k: "", v: "" }); else if (x.type === "price") x.rows.push({ item: "", price: "" }); else if (x.type === "list") x.items.push(""); else if (x.type === "table") x.rows.push(x.head.map(() => "")) }
+    if (a.xa === "rmrow") { (x.type === "list" ? x.items : x.type === "photos" ? x.imgs : x.rows).splice(r, 1) }
+    if (a.xa === "addcol") { x.head.push(""); x.rows.forEach(row => row.push("")) }
+    if (a.xa === "rmcol") { x.head.pop(); x.rows.forEach(row => row.length = x.head.length) }
+  });
+});
+document.addEventListener("change", e => {
+  const el = e.target; if (el.closest("#sheet") || route() !== "txpages") return;
+  if (el.dataset.xhide !== undefined) return txSave(T => { const h = el.dataset.xhide, s = new Set(T.hide || []); el.checked ? s.delete(h) : s.add(h); T.hide = [...s] });
+  if (el.dataset.xs === undefined) return;
+  const i = +el.dataset.xs, f = el.dataset.xf, r = +el.dataset.xr, ci = +el.dataset.xc, v = el.value.trim();
+  txSave(T => { const x = T.sections[i];
+    if (f === "cell") x.rows[r][ci] = v; else if (f === "head") x.head[ci] = v;
+    else if (el.dataset.xr !== undefined) { if (x.type === "list") x.items[r] = v; else if (x.type === "photos") x.imgs[r].alt = v; else x.rows[r][f] = v }
+    else x[f] = v }, f === "after");
+});
+
 /* ---------- Images ---------- */
 let imgF = "all";
 V.images = () => {
-  const d = Store.draft(), L = Store.live(), all = Object.entries(d.images);
+  const d = Store.draft(), L = Store.live(), all = Object.entries(d.images).filter(([k]) => D.images[k] || !/^tx:/.test(k));
   const list = all.filter(([k]) => imgF === "all" || (imgF === "tx" ? k.startsWith("tx:") : k.startsWith("page:")));
   const mine = Store.media();
   return `<section class="card"><div class="card-h"><h2>Photos on your website</h2><div class="seg" id="imgSeg">${[["all", "All"], ["page", "Page headers"], ["tx", "Treatments"]].map(([k, l]) => `<button data-f="${k}" class="${imgF === k ? "on" : ""}">${l}</button>`).join("")}</div><p>Tap a photo to replace it. Banner photos are changed in Banners.</p></div>

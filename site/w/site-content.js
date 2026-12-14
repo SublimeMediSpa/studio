@@ -21,6 +21,7 @@
     prices: { ...D.prices, ...(C.prices || {}) },
     priceAdds: { ...(D.priceAdds || {}), ...(C.priceAdds || {}) },
     images: { ...D.images, ...(C.images || {}) },
+    tx: { ...(D.tx || {}), ...(C.tx || {}) }, // sections added to treatment pages in Studio (Treatment pages)
     texts: C.texts || {}, // wording she changed in Studio · Edit on page, by textKey()
     live, esc, rich
   };
