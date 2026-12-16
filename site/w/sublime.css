@@ -1209,3 +1209,41 @@ body:not(#_) .art .body .prices b{color:#e2c68f}
 @media(max-width:640px){.tx-tbl:not(.cmp) thead{display:none}.tx-tbl:not(.cmp) tr{display:block;padding:10px 0;border-bottom:1px solid var(--line)}.tx-tbl:not(.cmp) td{display:block;border:0;padding:4px 16px}.tx-tbl:not(.cmp) td[data-h]::before{content:attr(data-h);display:block;font:600 10.5px/1.4 Raleway,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--gold-d)}.tx-tbl:not(.cmp) td:first-child{font-weight:600;color:var(--green)}}
 /* packages: smaller photos (Dec 14) */
 body:not(#_) #pk .ph{aspect-ratio:3/1!important}
+
+/* Dec 15: prices and packages always open; the side card shows prices instead of "On this page" */
+.art .body>h2.c-h2.keep{font:300 clamp(24px,2.4vw,32px)/1.2 Raleway,sans-serif;color:var(--green);margin:4px 0 12px;letter-spacing:-.01em}
+.art .side .side-p{display:flex;flex-direction:column;margin:2px 0 6px}
+.art .side .side-p div{display:flex;align-items:baseline;gap:10px;padding:8px 0;border-bottom:1px solid rgba(245,238,228,.14);font-size:14px;color:#f5eee4}
+.art .side .side-p div:last-child{border-bottom:0}
+.art .side .side-p i{flex:1;border-bottom:1px dotted rgba(201,168,106,.55);transform:translateY(-4px)}
+body:not(#_) .art .side .side-p b{color:#e2c68f;font:600 14.5px/1.3 Raleway,sans-serif;white-space:nowrap;margin:0}body:not(#_) .art .side .side-p span{font-size:14px;color:#f5eee4}
+.art .side .side-none{font-size:14px;color:#c6cfc8;margin:2px 0}
+
+/* Dec 15: the packages / price table in the side card */
+.art:has(.side .tx-tbl){grid-template-columns:1.3fr 1fr}
+.art .side .card:has(.tx-tbl){max-height:calc(100vh - 110px);overflow-y:auto;scrollbar-width:thin}
+body:not(#_) .art .side .tx-tbl{margin:0 0 4px;border:0;border-radius:12px;background:#f5eee4}
+body:not(#_) .art .side .tx-tbl table{font-size:12.5px;line-height:1.35}
+body:not(#_) .art .side .tx-tbl :is(th,td){padding:8px 9px}
+body:not(#_) .art .side .tx-tbl thead th{font-size:9.5px;letter-spacing:.1em;background:#2c4236}
+body:not(#_) .art .side .tx-tbl.cmp tbody tr:first-child td{font-size:16px}
+body:not(#_) .art .side .tx-tbl b{font:inherit}
+body:not(#_) .art .side .side-t td:last-child{text-align:right;color:var(--gold-d);font-weight:600;white-space:nowrap}
+body:not(#_) .art .side .side-t thead th:last-child{text-align:right}
+@media(max-width:640px){body:not(#_) .art .side .tx-tbl:not(.cmp) thead{display:table-header-group}body:not(#_) .art .side .tx-tbl:not(.cmp) tr{display:table-row;padding:0}body:not(#_) .art .side .tx-tbl:not(.cmp) td{display:table-cell;padding:8px 9px}body:not(#_) .art .side .tx-tbl td::before{display:none!important}}
+/* Dec 15: side table easier to read (bigger type, stronger contrast, striped rows) */
+.art:has(.side .tx-tbl){grid-template-columns:1.15fr 1fr}
+body:not(#_) .art .side .tx-tbl{background:#fbf7f0;border-radius:14px}
+body:not(#_) .art .side .tx-tbl table{font-size:14px;line-height:1.45;color:#1d2b23}
+body:not(#_) .art .side .tx-tbl :is(th,td){padding:11px 12px;border-bottom:1px solid #e4d9c6}
+body:not(#_) .art .side .tx-tbl thead th{font:600 12.5px/1.3 Raleway,sans-serif;letter-spacing:.06em;background:#2c4236;color:#f5eee4;padding:12px}
+body:not(#_) .art .side .tx-tbl tbody tr:nth-child(even){background:#f1e9dc}
+body:not(#_) .art .side .tx-tbl tbody th{font:600 13px/1.35 Raleway,sans-serif;color:var(--green);white-space:nowrap}
+body:not(#_) .art .side .tx-tbl.cmp tbody tr:first-child td{font-size:19px;font-weight:500;color:#8a6a35}
+body:not(#_) .art .side .side-t td:last-child{color:#8a6a35;font-weight:600}
+/* with a table, the card drops the repeated treatment name and tightens up, so the whole table fits on screen */
+body:not(#_) .art .side .card:has(.tx-tbl){gap:10px;padding:22px 22px 20px}
+body:not(#_) .art .side .card:has(.tx-tbl)>span.mono:first-child,body:not(#_) .art .side .card:has(.tx-tbl)>b{display:none}
+body:not(#_) .art .side .card:has(.tx-tbl) .facts>div{padding:7px 0}
+/* no striped rows: one background, thin lines between rows */
+body:not(#_) .art .side .tx-tbl tbody tr:nth-child(even){background:transparent}

@@ -46,11 +46,11 @@ else{
   const isH=b=>b.t==="h1"||b.t==="h2";
   let body=[];{let skip=false;for(const b of body0){if(isH(b))skip=(TXS.hide||[]).includes(b.x.trim());if(!skip)body.push(b)}}
   const filled=v=>String(v??"").trim()!=="";
-  const H2=t=>filled(t)?`<h2 class="c-h2">${esc(t)}</h2>`:"";
+  const H2=(t,keep)=>filled(t)?`<h2 class="c-h2${keep?" keep":""}">${esc(t)}</h2>`:"";
   const secHtml=x=>{
-    if(x.type==="price"){const r=(x.rows||[]).filter(r=>filled(r.item)||filled(r.price));if(!r.length)return"";return `${H2(x.title)}<div class="pbox"><div class="prices">${r.map(r=>`<div><span>${esc(r.item)}</span><i></i><b>${esc(r.price)}</b></div>`).join("")}</div>${filled(x.note)?`<p class="pbox-n">${esc(x.note)}</p>`:""}</div>`}
+    if(x.type==="price"){const r=(x.rows||[]).filter(r=>filled(r.item)||filled(r.price));if(!r.length)return"";return `${H2(x.title,1)}<div class="pbox"><div class="prices">${r.map(r=>`<div><span>${esc(r.item)}</span><i></i><b>${esc(r.price)}</b></div>`).join("")}</div>${filled(x.note)?`<p class="pbox-n">${esc(x.note)}</p>`:""}</div>`}
     if(x.type==="table"){const head=(x.head||[]),rows=(x.rows||[]).filter(r=>r.some(filled));if(!rows.length)return"";const lab=x.style==="compare";
-      return `${H2(x.title)}${filled(x.intro)?`<p>${esc(x.intro)}</p>`:""}<div class="tx-tbl${lab?" cmp":""}"><table>${head.some(filled)?`<thead><tr>${head.map(h=>`<th>${esc(h)}</th>`).join("")}</tr></thead>`:""}<tbody>${rows.map(r=>`<tr>${head.map((_,i)=>i===0&&lab?`<th scope="row">${esc(r[i])}</th>`:`<td${head[i]?` data-h="${esc(head[i])}"`:""}>${esc(r[i]||"")}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`}
+      return `${H2(x.title,lab)}${filled(x.intro)?`<p>${esc(x.intro)}</p>`:""}<div class="tx-tbl${lab?" cmp":""}"><table>${head.some(filled)?`<thead><tr>${head.map(h=>`<th>${esc(h)}</th>`).join("")}</tr></thead>`:""}<tbody>${rows.map(r=>`<tr>${head.map((_,i)=>i===0&&lab?`<th scope="row">${esc(r[i])}</th>`:`<td${head[i]?` data-h="${esc(head[i])}"`:""}>${esc(r[i]||"")}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`}
     if(x.type==="note"){if(!filled(x.text))return"";return `<div class="tx-note"><b>${esc(x.title||"Important")}</b><p>${esc(x.text)}</p></div>`}
     if(x.type==="list"){const it=(x.items||[]).filter(filled);if(!it.length)return"";return `${H2(x.title)}${filled(x.intro)?`<p>${esc(x.intro)}</p>`:""}<ul class="bl">${it.map(i=>`<li>${esc(i)}</li>`).join("")}</ul>`}
     if(x.type==="photos"){const im=(x.imgs||[]).filter(i=>filled(i.src));if(!im.length)return"";return `${H2(x.title)}<div class="tx-ba">${im.map(i=>`<figure><img loading="lazy" src="${esc(i.src)}" alt="${esc(i.alt||"")}">${filled(i.alt)?`<figcaption>${esc(i.alt)}</figcaption>`:""}</figure>`).join("")}</div>`}
@@ -58,8 +58,9 @@ else{
   const facts=secs.filter(x=>x.type==="facts"),rest=secs.filter(x=>x.type!=="facts");
   const factHtml=facts.map(x=>{const r=(x.rows||[]).filter(r=>filled(r.k)&&filled(r.v));return r.length?`<div class="tx-facts">${filled(x.title)?`<span class="mono">${esc(x.title)}</span>`:""}<dl>${r.map(r=>`<div><dt>${esc(r.k)}</dt><dd>${esc(r.v)}</dd></div>`).join("")}</dl></div>`:""}).join("");
   const raw=x=>({t:"raw",x:"·",html:secHtml(x)});
+  const side=rest.find(x=>x.type==="table"&&x.style==="compare"&&secHtml(x)); /* the packages table sits in the side card, always in view */
   for(const x of [...rest].reverse()){ /* reversed so sections sharing a spot keep their Studio order */
-    if(!secHtml(x))continue;
+    if(!secHtml(x)||x===side)continue;
     if(x.after==="__top"){const i=body.findIndex(isH);body.splice(i<0?0:i,0,raw(x));continue}
     const h=x.after&&x.after!=="__end"?body.findIndex(b=>isH(b)&&b.x.trim()===x.after):-1;
     if(h<0){body.push(raw(x));continue}
@@ -71,6 +72,10 @@ else{
   const heads=[...html.matchAll(/<h2 class="c-h2">(.*?)<\/h2>/g)].map(m=>m[1]).slice(0,12);
   let k=0;const htmlA=html.replace(/<h2 class="c-h2">/g,()=>`<h2 class="c-h2" id="s${k++}">`);
   const hub=group==="Laser & light"?"laser-treatments":group==="Skin care"?"skin-care":null;
+  /* the side card shows this treatment's prices: the ones she set in Studio, else the packages table's Price row, else the page's first price list */
+  let sp=((TXS.price||[]).filter(r=>filled(r.item)||filled(r.price))).map(r=>[r.item,r.price]);
+  if(!sp.length){const m=[html];if(/class="prices"/.test(html))sp=[...m[0].matchAll(/<span>(.*?)<\/span><i><\/i><b>(.*?)<\/b>/g)].map(x=>[x[1],x[2]]).slice(0,6).map(r=>r.map(v=>v.replace(/&amp;/g,"&").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&quot;/g,'"')))}
+  const sideP=`<span class="mono" style="margin-top:8px">${side&&filled(side.title)?esc(side.title):"Pricing"}</span>${side?secHtml(side).replace(/^<h2[^>]*>.*?<\/h2>/,""):sp.length?`<div class="tx-tbl side-t"><table><thead><tr><th>Treatment</th><th>Price</th></tr></thead><tbody>${sp.map(([n,p])=>`<tr><td>${esc(n)}</td><td>${esc(/^\$[\d,.]+(?=\s+\S)/.test(p)?p.match(/^\$[\d,.]+/)[0]:p)}</td></tr>`).join("")}</tbody></table></div>${priced?`<a class="ul" href="#pricing">See all prices</a>`:""}`:`<p class="side-none">Ask about pricing at your free consultation.</p>`}`;
   main.innerHTML=`
   <section class="phead"><div class="t"><span class="crumbs"><a href="index.html">Home</a> / <a href="treatments.html">Treatments</a>${hub&&hub!==slug?` / <a href="${txUrl(hub)}">${group}</a>`:""}</span>
     <h1>${esc(name)}</h1><p>${esc(pg.desc)}</p>
@@ -81,14 +86,14 @@ else{
     <aside class="side"><div class="card"><span class="mono">${group}</span><b>${esc(name)}</b>
       <div class="facts"><div><span>Consultation</span><b>Free</b></div><div><span>New clients</span><b>10% off first treatment</b></div></div>
       <a class="btn" href="book.html?t=${encodeURIComponent(slug)}#consult">Book a consultation</a><a class="ul" href="tel:+16132247086">Or call (613) 224-7086</a>
-      ${heads.length>1?`<span class="mono" style="margin-top:8px">On this page</span><div class="toc">${heads.map((h,i)=>`<a href="#s${i}">${h}</a>`).join("")}${faq.length?`<a href="#faq">Your questions</a>`:""}</div>`:""}</div></aside></section>
+      ${sideP}</div></aside></section>
   ${rel.length?`<div class="sec-label"><h2>Keep the results <em>at home</em></h2><a class="mono ul" href="shop.html">Shop all</a></div><section class="grid">${rel.map(pcard).join("")}</section>`:""}
   ${sib.length?`<div class="sec-label"><h2>More <em>${group==="More"?"treatments":group.toLowerCase()}</em></h2><a class="mono ul" href="treatments.html">All treatments</a></div>
   <section class="cards">${sib.map(([s])=>`<a href="${txUrl(s)}"><div class="ph"><img data-edit="tx:${s}" loading="lazy" src="${IMG[s]||"../assets/stock/cream.jpg"}" alt=""></div><div class="tx"><b>${esc(nameOf(s))}</b><p>${esc((S.pageData(s)?.desc||"").slice(0,140))}</p><span class="go">Learn more →</span></div></a>`).join("")}</section>`:""}`;
   /* fold each section into an open/close panel so the page isn't one long scroll; the first stays open */
   const bd=main.querySelector(".art .body");[...bd.querySelectorAll(":scope>h2.c-h2")].forEach((h,i)=>{
-    if(h.nextElementSibling&&h.nextElementSibling.classList.contains("faqs"))return;
-    const d=document.createElement("details");d.className="acc";if(i===0)d.open=true;if(h.id)d.id=h.id;
+    if(h.classList.contains("keep")||(h.nextElementSibling&&h.nextElementSibling.classList.contains("faqs")))return; /* prices and packages stay open */
+    const d=document.createElement("details");d.className="acc";if(!bd.querySelector("details.acc"))d.open=true; /* the first folded section starts open */if(h.id)d.id=h.id;
     const sm=document.createElement("summary");sm.innerHTML=`<span>${h.innerHTML}</span><i aria-hidden="true"></i>`;d.appendChild(sm);
     const wrap=document.createElement("div");wrap.className="acc-b";d.appendChild(wrap);
     let n=h.nextElementSibling;while(n&&!(n.tagName==="H2")){const nx=n.nextElementSibling;wrap.appendChild(n);n=nx}

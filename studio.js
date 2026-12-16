@@ -491,10 +491,16 @@ const txNew = k => ({
   photos: { type: "photos", title: "Before and after", after: "__end", imgs: [] }
 })[k];
 let curX = (D.treatments.find(t => t.slug !== "injectables") || {}).slug;
+/* does this treatment page show any price? (side box prices, a price box or packages table, or a price list) */
+const txPriced = (d, slug) => { const T = withTx(d)[slug] || {}, f = v => String(v ?? "").trim() !== "";
+  if ((T.price || []).some(r => f(r.price))) return true;
+  if ((T.sections || []).some(x => !x.hidden && ((x.type === "price" && (x.rows || []).some(r => f(r.price))) || (x.type === "table" && x.style === "compare" && (x.rows || []).some(r => r.slice(1).some(f)))))) return true;
+  if (((d.prices || {})[slug] || []).flat().some(r => f(r.price))) return true;
+  return Object.values(withAdds(d)[slug] || {}).flat().some(r => f(r.price)) };
 const txSlugs = () => D.treatments.filter(t => t.slug !== "injectables" && (D.txHeads || {})[t.slug]);
 V.txpages = () => {
   const d = Store.draft(), T = withTx(d)[curX] || {}, S2 = T.sections || [], heads = (D.txHeads || {})[curX] || [], hide = T.hide || [];
-  const cnt = s => ((withTx(d)[s] || {}).sections || []).length;
+  const cnt = s => ((withTx(d)[s] || {}).sections || []).length + (((withTx(d)[s] || {}).price || []).length ? 1 : 0);
   const inp = (v, f, i, ph = "", extra = "") => `<input value="${esc(v)}" data-xs="${i}" data-xf="${f}" placeholder="${esc(ph)}" ${extra}>`;
   const where = (x, i) => x.type === "facts" ? `<span class="note" style="margin:0">Shows at the top of the page</span>` : `<label class="f" style="margin:0"><span>Shows</span><select data-xs="${i}" data-xf="after">
       <option value="__top"${x.after === "__top" ? " selected" : ""}>At the top of the page</option>
@@ -515,9 +521,15 @@ V.txpages = () => {
     return "";
   };
   return `<div class="split">
-    <div class="tlist">${txSlugs().map(t => `<button data-xt="${esc(t.slug)}" class="${t.slug === curX ? "on" : ""}"><span>${esc(t.name)}</span><small>${cnt(t.slug) || ""}</small></button>`).join("")}</div>
+    <div class="tlist">${txSlugs().map(t => `<button data-xt="${esc(t.slug)}" class="${t.slug === curX ? "on" : ""}"><span>${esc(t.name)}</span><small>${txPriced(d, t.slug) ? (cnt(t.slug) || "") : '<span class="chip warn" title="This page shows no prices yet">No prices</span>'}</small></button>`).join("")}</div>
     <section class="card"><div class="card-h"><h2>${esc(tName(curX))}</h2><a class="b-ghost b-sm" href="https://shop.sublimemedispa.com/pages/treatment?p=${encodeURIComponent(curX)}${Store.changes().count ? "&preview=draft" : ""}" target="_blank" rel="noopener">View page ↗</a>
       <p>Add sections to this treatment page. Each one shows on the page once it has words in it, in the spot you choose. Wording already on the page is still changed with Edit on page.</p></div>
+      ${(() => { const miss = txSlugs().filter(t => !txPriced(d, t.slug)).length; return txPriced(d, curX) ? "" : `<div class="pgroup xmiss"><b>This page has no prices yet.</b><p class="note" style="margin:0">Visitors see “Ask about pricing at your free consultation.” Add simple prices, or a packages table to compare options side by side. Either one shows in the side box next to “Book a consultation”.${miss > 1 ? ` ${miss} treatment pages have no prices yet; they're marked “No prices” in the list.` : ""}</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="b-pri b-sm" data-xa="padd">+ Add simple prices</button><button class="b-sec b-sm" data-xa="new" data-xk="compare">+ Add a packages table</button></div></div>` })()}
+      <div class="pgroup xsec"><div class="xsec-h"><span class="chip plain">Prices</span><b style="flex:1">Prices in the side box</b></div>
+        <p class="note" style="margin:0">Shown next to “Book a consultation” on this page. Leave it empty and the side box uses the packages table or the page's first price list${(T.price || []).length ? "" : " (or says to ask at the consultation)"}.</p>
+        ${(T.price || []).map((r, ri) => `<div class="prow"><input value="${esc(r.item)}" data-xp="${ri}" data-xf="item" placeholder="e.g. Single treatment" maxlength="90"><input class="pr" value="${esc(r.price)}" data-xp="${ri}" data-xf="price" placeholder="$0" maxlength="40"><button class="ic" data-xa="prm" data-xr="${ri}" title="Remove">×</button></div>`).join("")}
+        <button class="b-ghost b-sm" style="align-self:flex-start" data-xa="padd">+ Add a price</button></div>
       ${S2.map((x, i) => `<div class="pgroup xsec${x.hidden ? " off" : ""}"><div class="xsec-h"><span class="chip plain">${TXT[txKind(x)]}</span>${x.type === "note" || x.type === "facts" ? inp(x.title || "", "title", i, x.type === "note" ? "Important" : "Quick facts") : inp(x.title || "", "title", i, "Section heading")}
           <span class="xsec-b"><button class="ic" data-xa="up" data-xs="${i}" title="Move up"${i ? "" : " disabled"}>↑</button><button class="ic" data-xa="dn" data-xs="${i}" title="Move down"${i < S2.length - 1 ? "" : " disabled"}>↓</button><button class="b-ghost b-sm" data-xa="hide" data-xs="${i}">${x.hidden ? "Show" : "Hide"}</button><button class="ic" data-xa="del" data-xs="${i}" title="Delete section">×</button></span></div>
         ${where(x, i)}${body(x, i)}</div>`).join("")}
@@ -532,6 +544,8 @@ document.addEventListener("click", e => {
   const a = t.dataset, i = +a.xs, r = +a.xr;
   if (a.xt) { curX = a.xt; return go() }
   if (a.xa === "new") return txSave(T => T.sections.push({ id: uid("x"), ...txNew(a.xk) }));
+  if (a.xa === "padd") { txSave(T => { (T.price = T.price || []).push({ item: "", price: "" }) }); const ins = $$('[data-xp][data-xf="item"]'); if (ins.length) ins[ins.length - 1].focus(); return }
+  if (a.xa === "prm") return txSave(T => { T.price.splice(r, 1); if (!T.price.length) delete T.price });
   if (a.xa === "addimg") { const box = document.querySelector(`.xpick[data-xs="${i}"]`); return inlinePicker(box, "", s => txSave(T => T.sections[i].imgs.push({ src: s, alt: "" }))) }
   txSave(T => { const x = T.sections[i], mv = d => { const [y] = T.sections.splice(i, 1); T.sections.splice(i + d, 0, y) };
     if (a.xa === "up") mv(-1); if (a.xa === "dn") mv(1);
@@ -546,6 +560,7 @@ document.addEventListener("click", e => {
 document.addEventListener("change", e => {
   const el = e.target; if (el.closest("#sheet") || route() !== "txpages") return;
   if (el.dataset.xhide !== undefined) return txSave(T => { const h = el.dataset.xhide, s = new Set(T.hide || []); el.checked ? s.delete(h) : s.add(h); T.hide = [...s] });
+  if (el.dataset.xp !== undefined) return txSave(T => { T.price[+el.dataset.xp][el.dataset.xf] = el.value.trim() }, false);
   if (el.dataset.xs === undefined) return;
   const i = +el.dataset.xs, f = el.dataset.xf, r = +el.dataset.xr, ci = +el.dataset.xc, v = el.value.trim();
   txSave(T => { const x = T.sections[i];
