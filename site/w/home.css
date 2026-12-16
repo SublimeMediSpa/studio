@@ -279,5 +279,4 @@ body[data-chrome="min"] .main-nav,body[data-chrome="min"] header .r .hide{displa
 @media(max-width:900px){.h-hero .sub{font-size:16px!important}}
 .h-hero .sl p.sub{font-weight:400}
 
-/* Dec 14: no green photo filter on the home slides (Cherine) */
-body:not(#_) .h-hero .sl::after{background:none}
+/* Dec 15: green shade back on all banners (Ali) */

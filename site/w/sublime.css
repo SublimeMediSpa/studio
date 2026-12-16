@@ -1169,8 +1169,7 @@ body:not(#_) .ctrl .bars button span{font-size:12px!important}
 /* packages: breathing room between the banner and the cards (Dec 13) */
 body[data-page="packages"] main>.cards{padding-top:72px;gap:52px 22px}
 @media(max-width:760px){body[data-page="packages"] main>.cards{padding-top:40px;gap:36px 14px}}
-/* Dec 14: no green photo filter on page headers (Cherine); a soft shadow keeps the words readable */
-body:not(#_) .phead:has(.img)::after{background:none}
+/* Dec 15: the green shade is back on page headers (Ali); the soft text shadow stays */
 .phead:has(.img) :is(h1,p,.crumbs,.mono,.ul){text-shadow:0 1px 3px rgba(14,28,21,.55),0 2px 24px rgba(14,28,21,.6)}
 .btn.ghost{background:transparent;border:1px solid currentColor;color:var(--green)}
 .phead:has(.img) .btn.ghost{background:transparent;color:#f5eee4;border-color:rgba(245,238,228,.8)}
@@ -1220,7 +1219,7 @@ body:not(#_) .art .side .side-p b{color:#e2c68f;font:600 14.5px/1.3 Raleway,sans
 .art .side .side-none{font-size:14px;color:#c6cfc8;margin:2px 0}
 
 /* Dec 15: the packages / price table in the side card */
-.art:has(.side .tx-tbl){grid-template-columns:1.3fr 1fr}
+@media(min-width:901px){.art:has(.side .tx-tbl){grid-template-columns:1.3fr 1fr}}
 .art .side .card:has(.tx-tbl){max-height:calc(100vh - 110px);overflow-y:auto;scrollbar-width:thin}
 body:not(#_) .art .side .tx-tbl{margin:0 0 4px;border:0;border-radius:12px;background:#f5eee4}
 body:not(#_) .art .side .tx-tbl table{font-size:12.5px;line-height:1.35}
@@ -1232,7 +1231,7 @@ body:not(#_) .art .side .side-t td:last-child{text-align:right;color:var(--gold-
 body:not(#_) .art .side .side-t thead th:last-child{text-align:right}
 @media(max-width:640px){body:not(#_) .art .side .tx-tbl:not(.cmp) thead{display:table-header-group}body:not(#_) .art .side .tx-tbl:not(.cmp) tr{display:table-row;padding:0}body:not(#_) .art .side .tx-tbl:not(.cmp) td{display:table-cell;padding:8px 9px}body:not(#_) .art .side .tx-tbl td::before{display:none!important}}
 /* Dec 15: side table easier to read (bigger type, stronger contrast, striped rows) */
-.art:has(.side .tx-tbl){grid-template-columns:1.15fr 1fr}
+@media(min-width:901px){.art:has(.side .tx-tbl){grid-template-columns:1.15fr 1fr}}
 body:not(#_) .art .side .tx-tbl{background:#fbf7f0;border-radius:14px}
 body:not(#_) .art .side .tx-tbl table{font-size:14px;line-height:1.45;color:#1d2b23}
 body:not(#_) .art .side .tx-tbl :is(th,td){padding:11px 12px;border-bottom:1px solid #e4d9c6}
@@ -1247,3 +1246,84 @@ body:not(#_) .art .side .card:has(.tx-tbl)>span.mono:first-child,body:not(#_) .a
 body:not(#_) .art .side .card:has(.tx-tbl) .facts>div{padding:7px 0}
 /* no striped rows: one background, thin lines between rows */
 body:not(#_) .art .side .tx-tbl tbody tr:nth-child(even){background:transparent}
+
+/* Dec 15: site search, at the top of the menu */
+.srch-btn{display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 14px;border-radius:40px;color:inherit;font:inherit;letter-spacing:inherit;text-transform:inherit}
+.srch-btn svg,.mn-s svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+.srch-btn:hover{background:rgba(0,0,0,.05)}
+@media(max-width:760px){.srch-btn span{display:none}.srch-btn{padding:0 10px}}
+.mnav .mn-s{grid-column:1/-1;align-self:start;display:flex;flex-direction:column;gap:14px;max-width:920px;width:100%}
+.mnav .mn-s form{display:flex;align-items:center;gap:14px;border-bottom:1px solid rgba(245,238,228,.35);padding:6px 2px 14px}
+.mnav .mn-s form svg{width:26px;height:26px;color:var(--gold);flex:none}
+.mnav .mn-s input{flex:1;min-width:0;background:none;border:0;outline:0;color:#f5eee4;font:300 clamp(24px,3vw,38px)/1.2 Raleway,sans-serif;letter-spacing:-.02em}
+.mnav .mn-s input::placeholder{color:rgba(245,238,228,.5)}
+.mnav .mn-s input::-webkit-search-cancel-button{display:none}
+.mnav .mn-sx{color:#f5eee4;font-size:28px;line-height:1;width:40px;height:40px;border-radius:50%;background:rgba(245,238,228,.1)}
+.mnav .mn-try{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.mnav .mn-try .mono{color:var(--gold);margin-right:6px;font-size:12px}
+.mnav .mn-try button{border:1px solid rgba(245,238,228,.3);border-radius:40px;padding:8px 16px;color:#f5eee4;font-size:15px}
+.mnav .mn-try button:hover{background:#f5eee4;color:var(--green)}
+.mnav.searching .mn-try,.mnav.searching .mn-l,.mnav.searching .mn-r{display:none}
+.mnav .mn-res{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:26px 40px}
+.mnav .mn-res:empty{display:none}
+.mnav .mn-g{display:flex;flex-direction:column;gap:2px}
+.mnav .mn-g .mono{color:var(--gold);font-size:12px;margin-bottom:8px}
+body:not(#_) .mnav .mn-g a{display:flex;align-items:center;gap:14px;padding:10px 12px;margin:0 -12px;border-radius:14px;font:400 19px/1.3 Raleway,sans-serif;letter-spacing:0;color:#f5eee4;opacity:1;transform:none}
+.mnav .mn-g a:hover,.mnav .mn-g a:focus{background:rgba(245,238,228,.1);outline:0}
+.mnav .mn-g a img{width:46px;height:46px;object-fit:contain;border-radius:10px;background:#f5eee4;flex:none}
+.mnav .mn-g a span{display:flex;flex-direction:column}
+.mnav .mn-g small{font-size:13.5px;color:#c6cfc8;margin-top:2px}
+.mnav .mn-g mark{background:none;color:var(--gold)}
+.mnav .mn-none b{font:300 26px/1.3 Raleway,sans-serif;display:block;margin-bottom:8px}.mnav .mn-none p{color:#c6cfc8;font-size:17px}.mnav .mn-none a{color:#f5eee4;text-decoration:underline}
+@media(max-width:760px){.mnav{align-content:start}.mnav .mn-s{margin-bottom:24px}}
+
+/* Dec 15: search is an icon; on phones, call + book move to a thin top bar */
+.srch-btn{width:40px;height:40px;padding:0;justify-content:center;border-radius:50%}
+.srch-btn svg{width:19px;height:19px}
+header .topbar{display:none}
+@media(max-width:760px){
+  body:not(#_) header .topbar{display:flex;justify-content:center;gap:22px;background:var(--deep,#16261e);color:#f5eee4;font-size:11px;letter-spacing:.12em;text-transform:uppercase;padding:8px 12px}
+  body:not(#_) header .topbar a{color:#f5eee4}
+  body:not(#_) header .topbar a+a{color:var(--gold)}
+  body:not(#_) header .r .tel-h,body:not(#_) header .r .btn{display:none!important}
+  body:not(#_) .min-menu,body:not(#_) .menu-btn{font-size:0!important;gap:0!important}
+  body:not(#_) header .r{gap:4px!important}
+}
+@media(max-width:760px){
+  body:not(#_) header .topbar a,body:not(#_) header .topbar a[href^="tel:"]{all:unset;cursor:pointer;font:600 11px/1.2 Raleway,sans-serif!important;letter-spacing:.12em!important;text-transform:uppercase;white-space:nowrap;color:#f5eee4!important}
+  body:not(#_) header .topbar a+a{color:var(--gold)!important}
+  body:not(#_) header .topbar{padding:9px 12px;gap:20px;align-items:center}
+}
+/* phone top bar: two small, simple buttons */
+@media(max-width:760px){
+  body:not(#_) header .topbar{background:none;padding:8px 14px 0;gap:8px;justify-content:flex-end;border:0}
+  body:not(#_) header .topbar a,body:not(#_) header .topbar a[href^="tel:"]{all:unset;cursor:pointer;display:inline-flex;align-items:center;height:28px;padding:0 14px;border-radius:40px;font:600 10.5px/1 Raleway,sans-serif!important;letter-spacing:.12em!important;text-transform:uppercase}
+  body:not(#_) header .topbar .tb-call{border:1px solid var(--green)!important;color:var(--green)!important}
+  body:not(#_) header .topbar .tb-book{background:var(--green)!important;color:#f5eee4!important}
+  .art .side,.art .body{min-width:0}
+  body:not(#_) .art .side .tx-tbl{overflow-x:auto}
+  body:not(#_) .art .side .card{margin:16px 0}
+}
+@media(max-width:760px){html body:not(#_) header .topbar a.tb-call[href^="tel:"]{color:var(--green)!important;-webkit-text-fill-color:var(--green);background:transparent!important;font-size:10.5px!important}}
+/* phone top bar v3: a thin green bar across the top, two matching buttons */
+@media(max-width:760px){
+  body:not(#_) header .topbar{display:flex;justify-content:center;align-items:center;gap:8px;background:var(--deep,#16261e)!important;padding:5px 14px;border:0}
+  html body:not(#_) header .topbar a.tb-call[href^="tel:"],html body:not(#_) header .topbar a.tb-book{all:unset;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;height:24px;min-width:72px;padding:0 14px;border-radius:40px;background:#f5eee4!important;color:var(--deep,#16261e)!important;-webkit-text-fill-color:var(--deep,#16261e);border:0!important;font:600 10px/1 Raleway,sans-serif!important;letter-spacing:.14em!important;text-transform:uppercase}
+}
+/* phones: Call + Book float at the bottom of the screen (always visible, doesn't push the page down) */
+.callbar{display:none}
+@media(max-width:760px){
+  body:not(#_) header .topbar{display:none!important}
+  .callbar{display:flex;position:fixed;z-index:60;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));gap:6px;padding:5px;border-radius:40px;background:var(--deep,#16261e);box-shadow:0 8px 24px rgba(0,0,0,.18)}
+  html body:not(#_) .callbar a.tb-call[href^="tel:"],html body:not(#_) .callbar a.tb-book{all:unset;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;height:34px;min-width:96px;padding:0 18px;border-radius:40px;background:#f5eee4!important;color:var(--deep,#16261e)!important;-webkit-text-fill-color:var(--deep,#16261e);border:0!important;font:600 11px/1 Raleway,sans-serif!important;letter-spacing:.14em!important;text-transform:uppercase}
+  .mnav.open~.callbar,body:has(.drawer.on) .callbar,body:has(.mnav.open) .callbar{display:none}
+  body:not(#_) .fine{padding-bottom:70px}
+}
+@media(max-width:760px){html body:not(#_) .callbar a.tb-call[href^="tel:"],html body:not(#_) .callbar a.tb-book{height:30px!important;min-width:84px;padding:0 16px!important;margin:0!important;line-height:30px!important;vertical-align:middle;box-sizing:border-box}.callbar{align-items:center;padding:4px}}
+@media(max-width:760px){.callbar{opacity:0;pointer-events:none;translate:0 16px;transition:opacity .3s,translate .3s}.callbar.on{opacity:1;pointer-events:auto;translate:0 0}}
+/* phone Call/Book bar: option B (cream capsule, cream Call, gold Book, green text) */
+@media(max-width:760px){
+  .callbar{background:#f5eee4!important;border:1px solid rgba(22,38,30,.08);box-shadow:0 8px 24px rgba(0,0,0,.12)!important}
+  html body:not(#_) .callbar a.tb-call[href^="tel:"]{background:#f5eee4!important;border:1px solid rgba(22,38,30,.15)!important;color:var(--deep,#16261e)!important;-webkit-text-fill-color:var(--deep,#16261e)}
+  html body:not(#_) .callbar a.tb-book{background:var(--gold)!important;color:var(--deep,#16261e)!important;-webkit-text-fill-color:var(--deep,#16261e)}
+}

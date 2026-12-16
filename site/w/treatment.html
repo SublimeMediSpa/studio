@@ -32,7 +32,7 @@ const REL={
  "skin-care/fire-ice-facial":["tri-active-exfoliating-mask","is-clinical-hydra-intensive-cooling-mask","is-clinical-youth-serum","is-clinical-eclipse-spf-50-translucent"],
  "skin-care/dermaplaning":["is-clinical-cleansing-complex-polish","is-clinical-moisturizing-complex","1351474104","is-clinical-eclipse-spf-50-translucent"]
 };
-const rel=(REL[slug]||REL[Object.keys(REL).find(k=>k.startsWith(slug))]||["is-clinical-active-serum","014600000025","is-clinical-sheald-recovery-balm","is-clinical-eclipse-spf-50-translucent"]).map(h=>PBY[h]).filter(Boolean);
+const rel=(((window.SITE&&SITE.recs)||{})[slug]||REL[slug]||REL[Object.keys(REL).find(k=>k.startsWith(slug))]||["is-clinical-active-serum","014600000025","is-clinical-sheald-recovery-balm","is-clinical-eclipse-spf-50-translucent"]).map(h=>PBY[h]).filter(Boolean);
 const sib=(Object.entries(TX).find(([g])=>g===group)?.[1]||[]).filter(([s])=>s!==slug&&s!=="sugared").slice(0,3);
 if(slug==="injectables")location.replace(S.txUrl("injectables")); /* injectables live on Evalina's site */
 const main=document.getElementById("main");
@@ -48,6 +48,8 @@ else{
   const filled=v=>String(v??"").trim()!=="";
   const H2=(t,keep)=>filled(t)?`<h2 class="c-h2${keep?" keep":""}">${esc(t)}</h2>`:"";
   const secHtml=x=>{
+    const H2=(t,keep)=>!filled(t)?"":x.inside?`<h3 class="c-h3">${esc(t)}</h3>`:`<h2 class="c-h2${keep?" keep":""}">${esc(t)}</h2>`; /* inside: part of the dropdown above */
+    if(x.type==="text"){const ps=String(x.text||"").split(/\n\s*\n|\n/).map(t=>t.trim()).filter(Boolean);if(!ps.length)return"";return `${H2(x.title)}${ps.map(t=>`<p>${esc(t)}</p>`).join("")}`}
     if(x.type==="price"){const r=(x.rows||[]).filter(r=>filled(r.item)||filled(r.price));if(!r.length)return"";return `${H2(x.title,1)}<div class="pbox"><div class="prices">${r.map(r=>`<div><span>${esc(r.item)}</span><i></i><b>${esc(r.price)}</b></div>`).join("")}</div>${filled(x.note)?`<p class="pbox-n">${esc(x.note)}</p>`:""}</div>`}
     if(x.type==="table"){const head=(x.head||[]),rows=(x.rows||[]).filter(r=>r.some(filled));if(!rows.length)return"";const lab=x.style==="compare";
       return `${H2(x.title,lab)}${filled(x.intro)?`<p>${esc(x.intro)}</p>`:""}<div class="tx-tbl${lab?" cmp":""}"><table>${head.some(filled)?`<thead><tr>${head.map(h=>`<th>${esc(h)}</th>`).join("")}</tr></thead>`:""}<tbody>${rows.map(r=>`<tr>${head.map((_,i)=>i===0&&lab?`<th scope="row">${esc(r[i])}</th>`:`<td${head[i]?` data-h="${esc(head[i])}"`:""}>${esc(r[i]||"")}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`}
@@ -59,7 +61,14 @@ else{
   const factHtml=facts.map(x=>{const r=(x.rows||[]).filter(r=>filled(r.k)&&filled(r.v));return r.length?`<div class="tx-facts">${filled(x.title)?`<span class="mono">${esc(x.title)}</span>`:""}<dl>${r.map(r=>`<div><dt>${esc(r.k)}</dt><dd>${esc(r.v)}</dd></div>`).join("")}</dl></div>`:""}).join("");
   const raw=x=>({t:"raw",x:"·",html:secHtml(x)});
   const side=rest.find(x=>x.type==="table"&&x.style==="compare"&&secHtml(x)); /* the packages table sits in the side card, always in view */
-  for(const x of [...rest].reverse()){ /* reversed so sections sharing a spot keep their Studio order */
+  if(Array.isArray(TXS.order)&&TXS.order.length){ /* she set the order of the dropdowns in Studio */
+    const pre=[],groups=[];let first=true;for(const b of body){if(isH(b)&&first&&b.t==="h1"){first=false;pre.push(b);continue}if(isH(b))first=false;if(isH(b))groups.push({k:b.x.trim(),bl:[b],used:false});else (groups.length?groups[groups.length-1].bl:pre).push(b)}
+    const placed=new Set(),out=[...pre];
+    for(const k of TXS.order){if(k.startsWith("h:")){const g=groups.find(g=>!g.used&&g.k===k.slice(2));if(g){g.used=true;out.push(...g.bl)}}
+      else{const x=rest.find(x=>"s:"+x.id===k);if(x&&x!==side&&secHtml(x)&&!placed.has(x)){placed.add(x);out.push(raw(x))}}}
+    groups.filter(g=>!g.used).forEach(g=>out.push(...g.bl));rest.filter(x=>x!==side&&!placed.has(x)&&secHtml(x)).forEach(x=>out.push(raw(x)));
+    body=out}
+  else for(const x of [...rest].reverse()){ /* reversed so sections sharing a spot keep their Studio order */
     if(!secHtml(x)||x===side)continue;
     if(x.after==="__top"){const i=body.findIndex(isH);body.splice(i<0?0:i,0,raw(x));continue}
     const h=x.after&&x.after!=="__end"?body.findIndex(b=>isH(b)&&b.x.trim()===x.after):-1;

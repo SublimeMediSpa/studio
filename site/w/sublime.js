@@ -128,6 +128,147 @@ function renderBag() {
   $$("#bagLines [data-u]").forEach(b => b.onclick = () => { bag[b.dataset.u]++; save() });
 }
 const save = () => { store.set("sublime-bag2", bag); renderBag() };
+
+/* ---------- site search (top of the menu, and the Search button in the header) ----------
+   Searches treatments (name, plain-word concerns, the page's own text), her shop products, Journal articles and the site's pages.
+   Typo tolerant ("cosmalan", "microneedeling") and plain words map to treatments ("botox", "dark spots", "redness"). */
+const SRCH = (() => {
+  const norm = v => String(v ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[®™©]/g, "").toLowerCase();
+  const words = v => norm(v).split(/[^a-z0-9$]+/).filter(Boolean);
+  const STOP = new Set(["the","a","an","and","or","of","for","to","in","on","my","i","is","it","with","at","by","do","you","your","how","what","does","can","me","near","ottawa","nepean","treatment","treatments","best"]);
+  /* plain words people type, per treatment (slug ends with) */
+  const KW = {
+    "laser-hair-removal": "hair removal laser unwanted hair ingrown legs bikini underarm brazilian face hair gentlemax candela",
+    "limelight-ipl-photo-rejuvenation": "ipl photofacial redness rosacea sun spots brown spots age spots pigmentation sun damage freckles broken capillaries flushing",
+    "laser-genesis": "wrinkles fine lines pores redness collagen texture anti aging rejuvenation scars glow",
+    "2d-skin-rejuvenation": "wrinkles fine lines texture tone sun spots redness anti aging rejuvenation glow",
+    "laser-vein-removal": "spider veins veins broken capillaries redness legs face vessels",
+    "skin-rejuvenation": "anti aging wrinkles fine lines tone texture glow rejuvenation bela md",
+    "cosmelan-peel-depigmenting-melasma-treatment": "melasma pigmentation hyperpigmentation dark spots brown spots sun spots mask peel depigmentation uneven tone",
+    "skinpen-microneedling": "microneedling acne scars scars wrinkles fine lines pores texture stretch marks collagen induction",
+    "bela-md": "hydrafacial facial hydration glow pores blackheads extraction dull dry",
+    "facials": "facial facials glow hydration relaxing clean pores dull dry is clinical",
+    "fire-ice-facial": "facial resurfacing glow red carpet event dull texture",
+    "chemical-peels": "peel peels acne pigmentation texture dull scars exfoliation",
+    "perfect-derma-peel": "peel pigmentation acne melasma aging wrinkles",
+    "afa-peels": "peel acne sensitive skin breakouts",
+    "dermaplaning": "peach fuzz exfoliation dull vellus hair smooth makeup",
+    "celluma-light-therapy": "led light therapy acne inflammation healing redness",
+    "visia-skin-analysis": "skin analysis consultation camera assessment",
+    "injectables": "botox tox filler fillers lips injections neurotoxin nurse evalina wrinkles frown lines dysport",
+    "sugared": "sugaring waxing hair removal brows maggie"
+  };
+  const SITE_PAGES = [
+    ["book.html", "Book an appointment", "book booking appointment consultation free consultation schedule reserve vagaro"],
+    ["contact.html", "Contact & location", "contact hours open address location directions phone call email parking map colonnade"],
+    ["packages.html", "Treatment packages", "packages bundles save deal price prices cost"],
+    ["memberships.html", "Memberships", "membership memberships monthly subscription save"],
+    ["promotions.html", "Promotions", "promotions promo sale deals specials discount offer"],
+    ["gift-cards.html", "Gift cards", "gift card cards certificate present voucher"],
+    ["shop.html", "Shop all products", "shop store buy products skincare skin care"],
+    ["concerns.html", "Skin concerns", "concerns concern problem acne aging pigmentation redness"],
+    ["treatments.html", "All treatments", "treatments services menu"],
+    ["about.html", "About Sublime MediSpa", "about cherine team clinic story since 1992"],
+    ["journal.html", "Journal", "journal blog articles news tips"],
+    ["shipping.html", "Shipping & returns", "shipping delivery returns refund pickup"],
+    ["privacy.html", "Privacy policy", "privacy"], ["terms.html", "Terms of use", "terms"]
+  ];
+  let IDX = null;
+  const txt = b => (b || []).map(x => x && typeof x.x === "string" ? x.x : "").join(" ");
+  function build() {
+    const out = [];
+    for (const [grp, list] of Object.entries(TX)) for (const [slug, name] of list) {
+      const P = PAGES[slug] || {}, k = Object.keys(KW).find(s => slug.endsWith(s)) || "";
+      out.push({ g: "Treatments", t: name, sub: grp, u: txUrl(slug), ext: /^https?:/.test(txUrl(slug)), tw: words(name), kw: words(KW[k] || ""), body: norm(txt(P.blocks) + " " + (P.desc || "")), w: 3 });
+    }
+    for (const pr of PRODUCTS) out.push({ g: "Products", t: pr.t, sub: (pr.v || "") + (pr.price ? " · " + money(pr.price) : ""), u: `product.html?p=${encodeURIComponent(pr.h)}`, img: pr.img ? pimg(pr) : "", tw: words(pr.t + " " + (pr.v || "")), kw: words(pr.type || ""), body: norm(pr.desc || ""), w: 2 });
+    for (const po of (window.POSTS || [])) out.push({ g: "Journal", t: po.title, sub: "Article", u: po.u || `post.html?p=${encodeURIComponent(po.s)}`, tw: words(po.title), kw: [], body: norm(po.desc || ""), w: 1 });
+    for (const [u, t, k] of SITE_PAGES) out.push({ g: "Pages", t, sub: "", u, tw: words(t), kw: words(k), body: "", w: 1.5 });
+    return out;
+  }
+  /* one typo allowed for words of 4+ letters, two for 8+ */
+  function near(a, b) {
+    if (a === b) return true; const la = a.length, lb = b.length, max = la >= 8 ? 2 : la >= 4 ? 1 : 0; if (!max || Math.abs(la - lb) > max) return false;
+    let prev = Array.from({ length: lb + 1 }, (_, i) => i);
+    for (let i = 1; i <= la; i++) { const cur = [i]; let best = i; for (let j = 1; j <= lb; j++) { cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); best = Math.min(best, cur[j]) } if (best > max) return false; prev = cur }
+    return prev[lb] <= max;
+  }
+  function score(it, toks) {
+    let total = 0;
+    for (const q of toks) {
+      let s = 0;
+      if (it.tw.some(w => w === q)) s = 10; else if (it.tw.some(w => w.startsWith(q))) s = 8;
+      else if (it.kw.some(w => w === q)) s = 7; else if (q.length >= 3 && it.kw.some(w => w.startsWith(q))) s = 6;
+      else if (it.tw.some(w => w.length > 3 && near(q, w.slice(0, Math.max(q.length, Math.min(w.length, q.length + 2)))) || near(q, w))) s = 5;
+      else if (it.kw.some(w => near(q, w))) s = 4;
+      else if (q.length >= 3 && it.body.includes(q)) s = 1.5;
+      if (!s) return 0; total += s;
+    }
+    const full = norm(it.t), qq = toks.join(" ");
+    if (full.startsWith(qq)) total += 6; else if (full.includes(qq)) total += 3;
+    return total * it.w;
+  }
+  function find(q) {
+    IDX = IDX || build();
+    const toks = words(q).filter(w => !STOP.has(w)); if (!toks.length) return [];
+    return IDX.map(it => [score(it, toks), it]).filter(r => r[0] > 0).sort((a, b) => b[0] - a[0]).map(r => r[1]);
+  }
+  return { find, norm, words };
+})();
+(function searchUI() {
+  const box = document.createElement("div"); box.className = "mn-s";
+  box.innerHTML = `<form role="search" onsubmit="return false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg><input type="search" id="mnQ" placeholder="Search treatments, concerns, products…" aria-label="Search the site" autocomplete="off" enterkeyhint="search"><button type="button" class="mn-sx" aria-label="Clear search" hidden>×</button></form>
+    <div class="mn-try"><span class="mono">Popular</span>${["Laser hair removal", "Acne", "Melasma", "Facials", "Botox", "Gift cards"].map(t => `<button type="button">${t}</button>`).join("")}</div>
+    <div class="mn-res" id="mnRes" role="listbox" aria-label="Search results"></div>`;
+  mnav.insertBefore(box, mnav.querySelector(".mn-l"));
+  const q = box.querySelector("#mnQ"), res = box.querySelector("#mnRes"), clr = box.querySelector(".mn-sx");
+  const hl = (t, toks) => { let h = esc(t); for (const w of toks.filter(w => w.length > 1)) h = h.replace(new RegExp("(^|[^a-z])(" + w.replace(/[^a-z0-9]/g, "") + ")", "gi"), "$1<mark>$2</mark>"); return h };
+  const LIM = { Treatments: 6, Products: 6, Journal: 4, Pages: 4 };
+  let tmr = null, posts = null;
+  /* on Shopify the Journal is a real blog: ask Shopify's own search for matching articles */
+  const shopArticles = async v => { if (/^(localhost|127\.)/.test(location.hostname) || window.POSTS) return [];
+    try { const r = await fetch(`/search/suggest.json?q=${encodeURIComponent(v)}&resources[type]=article&resources[limit]=4`).then(r => r.json()); return ((r.resources || {}).results || {}).articles || [] } catch { return [] } };
+  async function run() {
+    const v = q.value.trim(); clr.hidden = !v; mnav.classList.toggle("searching", !!v);
+    if (!v) { res.innerHTML = ""; return }
+    const toks = SRCH.words(v), hits = SRCH.find(v), groups = {};
+    for (const h of hits) { (groups[h.g] = groups[h.g] || []); if (groups[h.g].length < LIM[h.g]) groups[h.g].push(h) }
+    const draw = arts => {
+      if (arts && arts.length) groups.Journal = arts.map(a => ({ g: "Journal", t: a.title, sub: "Article", u: a.url }));
+      const order = ["Treatments", "Pages", "Products", "Journal"].filter(g => groups[g] && groups[g].length);
+      res.innerHTML = order.length ? order.map(g => `<div class="mn-g"><span class="mono">${g}</span>${groups[g].map(h => `<a href="${esc(h.u)}"${h.ext ? ' target="_blank" rel="noopener"' : ""} role="option">${h.img ? `<img src="${esc(h.img)}" alt="" loading="lazy">` : ""}<span><b>${hl(h.t, toks)}</b>${h.sub ? `<small>${esc(h.sub)}</small>` : ""}</span></a>`).join("")}</div>`).join("")
+        : `<div class="mn-none"><b>No results for “${esc(v)}”</b><p>Try another word, like “acne” or “facial”, or call us at <a href="tel:+16132247086">(613) 224-7086</a> and we'll help.</p></div>`;
+    };
+    draw();
+    if (v.length >= 3) { const mine = v; const arts = await shopArticles(v); if (q.value.trim() === mine && arts.length) draw(arts) }
+  }
+  q.addEventListener("input", () => { clearTimeout(tmr); tmr = setTimeout(run, 90) });
+  q.addEventListener("keydown", e => {
+    const items = [...res.querySelectorAll("a")], i = items.indexOf(document.activeElement);
+    if (e.key === "Enter") { e.preventDefault(); const first = items[0]; if (first) first.click() }
+    if (e.key === "ArrowDown" && items.length) { e.preventDefault(); items[0].focus() }
+  });
+  res.addEventListener("keydown", e => {
+    const items = [...res.querySelectorAll("a")], i = items.indexOf(document.activeElement);
+    if (e.key === "ArrowDown") { e.preventDefault(); (items[i + 1] || items[i]).focus() }
+    if (e.key === "ArrowUp") { e.preventDefault(); i > 0 ? items[i - 1].focus() : q.focus() }
+  });
+  clr.onclick = () => { q.value = ""; run(); q.focus() };
+  box.querySelectorAll(".mn-try button").forEach(b => b.onclick = () => { q.value = b.textContent; run() });
+  /* a Search button in the header opens the menu with the search box ready */
+  const sb = document.createElement("button"); sb.className = "srch-btn"; sb.type = "button"; sb.setAttribute("aria-label", "Search");
+  sb.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg>`;
+  $("header .r").insertAdjacentElement("afterbegin", sb);
+  const openSearch = () => { mnav.classList.add("open"); mnav.setAttribute("aria-hidden", "false"); setTimeout(() => q.focus(), 60) };
+  sb.onclick = openSearch;
+  const oldOpen = $("#menuBtn").onclick; $("#menuBtn").onclick = () => { oldOpen && oldOpen() };
+  addEventListener("keydown", e => { if (e.key === "/" && !/input|textarea|select/i.test(document.activeElement.tagName) && !document.activeElement.isContentEditable) { e.preventDefault(); openSearch() } });
+  window.SublimeSearch = { open: openSearch, find: SRCH.find };
+  /* phones: call and book sit in a thin bar above the header, so the logo row stays simple (menu · logo · search · bag) */
+  const bk = $("header .r .btn"), bkHref = bk ? bk.getAttribute("href") : "book.html";
+  document.body.insertAdjacentHTML("beforeend", `<div class="callbar"><a class="tb-call" href="tel:+16132247086" aria-label="Call (613) 224-7086">Call</a><a class="tb-book" href="${esc(bkHref)}" aria-label="Book">Book</a></div>`);
+  { const cb = $(".callbar"), tick = () => cb && cb.classList.toggle("on", scrollY > innerHeight * 0.5); addEventListener("scroll", tick, { passive: true }); tick() } /* shows once they scroll: the first screen keeps its framing */
+})();
 let tt;
 function addToBag(h, q = 1) {
   if (PBY[h] && PBY[h].avail === false) return;
