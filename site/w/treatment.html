@@ -64,9 +64,21 @@ else{
     if(x.type==="photos"){const im=(x.imgs||[]).filter(i=>filled(i.src));if(!im.length)return"";return `${H2(x.title)}<div class="tx-ba">${im.map(i=>`<figure><img loading="lazy" src="${esc(i.src)}" alt="${esc(i.alt||"")}">${filled(i.alt)?`<figcaption>${esc(i.alt)}</figcaption>`:""}</figure>`).join("")}</div>`}
     return""};
   const facts=secs.filter(x=>x.type==="facts"),rest=secs.filter(x=>x.type!=="facts");
+  /* Studio · Treatment pages: the page's dropdowns as cards, each holding blocks (paragraph, subheading, bullets, price menu, table, photos, note) */
+  const DROPS=Array.isArray(TXS.drops)?TXS.drops.filter(d=>d&&!d.hidden):null;
+  const asset=p=>/^\/assets\//.test(p||"")?(window.SA?SA+p.slice(8).replace(/\//g,"--"):".."+p):p;
+  const dside=DROPS?DROPS.flatMap(d=>d.blocks||[]).find(b=>b.type==="table"&&b.style==="compare"&&secHtml(b)):null;
+  const blk=b=>{if(!b||b.hidden||b===dside)return"";
+    if(b.type==="text")return String(b.text||"").split(/\n\s*\n/).map(t=>t.trim()).filter(Boolean).map(t=>`<p>${esc(t).replace(/\n/g,"<br>")}</p>`).join("");
+    if(b.type==="sub")return filled(b.text)?`<h3 class="c-h3">${esc(b.text)}</h3>`:"";
+    if(b.type==="list"){const it=(b.items||[]).filter(filled);return it.length?`<ul class="bl">${it.map(i=>`<li>${esc(i)}</li>`).join("")}</ul>`:""}
+    if(b.type==="photos"){const im=(b.imgs||[]).filter(i=>filled(i.src));if(!im.length)return"";const f=i=>`<figure${im.length===1?' class="tx-im"':""}><img loading="lazy" src="${esc(asset(i.src))}" alt="${esc(i.alt||"")}">${filled(i.alt)?`<figcaption>${esc(i.alt)}</figcaption>`:""}</figure>`;return im.length===1?f(im[0]):`<div class="tx-ba">${im.map(f).join("")}</div>`}
+    if(b.type==="note")return secHtml(b);
+    if(b.type==="menu"||b.type==="table")return secHtml({...b,title:""});
+    return""};
   const factHtml=facts.map(x=>{const r=(x.rows||[]).filter(r=>filled(r.k)&&filled(r.v));return r.length?`<div class="tx-facts">${filled(x.title)?`<span class="mono">${esc(x.title)}</span>`:""}<dl>${r.map(r=>`<div><dt>${esc(r.k)}</dt><dd>${esc(r.v)}</dd></div>`).join("")}</dl></div>`:""}).join("");
   const raw=x=>({t:"raw",x:"·",html:secHtml(x)});
-  const side=rest.find(x=>x.type==="table"&&x.style==="compare"&&secHtml(x)); /* the packages table sits in the side card, always in view */
+  let side=rest.find(x=>x.type==="table"&&x.style==="compare"&&secHtml(x)); /* the packages table sits in the side card, always in view */
   if(Array.isArray(TXS.order)&&TXS.order.length){ /* she set the order of the dropdowns in Studio */
     const pre=[],groups=[];let first=true;for(const b of body){if(isH(b)&&first&&b.t==="h1"){first=false;pre.push(b);continue}if(isH(b))first=false;if(isH(b))groups.push({k:b.x.trim(),bl:[b],used:false});else (groups.length?groups[groups.length-1].bl:pre).push(b)}
     const placed=new Set(),out=[...pre];
@@ -82,22 +94,24 @@ else{
     let n=body.findIndex((b,i)=>i>h&&isH(b));if(n<0)n=body.length;
     while(n>h+1&&body[n-1].t==="raw")n--; /* keep Studio order among sections after the same heading */
     body.splice(n,0,raw(x))}
-  const html=S.renderBlocks(body,{prices:(window.SITE&&SITE.prices[slug])||null,adds:(window.SITE&&SITE.priceAdds&&SITE.priceAdds[slug])||null});
-  const priced=/class="prices"/.test(html);
+  const html=DROPS?DROPS.map(d=>{const inner=(d.blocks||[]).map(blk).join("");if(!inner)return"";return filled(d.title)?`<h2 class="c-h2"${d.open?' data-open="1"':""}>${esc(d.title)}</h2>${inner}`:inner}).join(""):S.renderBlocks(body,{prices:(window.SITE&&SITE.prices[slug])||null,adds:(window.SITE&&SITE.priceAdds&&SITE.priceAdds[slug])||null});
+  const priced=/class="(prices|tx-menu)"/.test(html);
   const heads=[...html.matchAll(/<h2 class="c-h2">(.*?)<\/h2>/g)].map(m=>m[1]).slice(0,12);
   let k=0;const htmlA=html.replace(/<h2 class="c-h2">/g,()=>`<h2 class="c-h2" id="s${k++}">`);
   const hub=group==="Laser & light"?"laser-treatments":group==="Skin care"?"skin-care":null;
   /* the side card shows this treatment's prices: the ones she set in Studio, else the packages table's Price row, else the page's first price list */
   let sp=((TXS.price||[]).filter(r=>filled(r.item)||filled(r.price))).map(r=>[r.item,r.price]);
-  if(!sp.length)sp=secs.filter(x=>x.type==="menu").flatMap(x=>x.rows||[]).filter(r=>filled(r.price)).map(r=>[r.name+(filled(r.time)?" "+r.time:""),r.price]).slice(0,6); /* a treatment menu fills the side box */
+  if(!sp.length&&DROPS)sp=DROPS.flatMap(d=>(d.blocks||[]).filter(b=>b.type==="menu"&&!b.hidden).flatMap(b=>b.rows||[])).filter(r=>filled(r.price)).map(r=>[r.name+(filled(r.time)?" "+r.time:""),r.price]).slice(0,6);
+  if(!sp.length&&!DROPS)sp=secs.filter(x=>x.type==="menu").flatMap(x=>x.rows||[]).filter(r=>filled(r.price)).map(r=>[r.name+(filled(r.time)?" "+r.time:""),r.price]).slice(0,6); /* a treatment menu fills the side box */
   if(!sp.length){const m=[html];if(/class="prices"/.test(html))sp=[...m[0].matchAll(/<span>(.*?)<\/span><i><\/i><b>(.*?)<\/b>/g)].map(x=>[x[1],x[2]]).slice(0,6).map(r=>r.map(v=>v.replace(/&amp;/g,"&").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&quot;/g,'"')))}
+  if(DROPS)side=dside;
   const sideP=`<span class="mono" style="margin-top:8px">${side&&filled(side.title)?esc(side.title):"Pricing"}</span>${side?secHtml(side).replace(/^<h2[^>]*>.*?<\/h2>/,""):sp.length?`<div class="tx-tbl side-t"><table><thead><tr><th>Treatment</th><th>Price</th></tr></thead><tbody>${sp.map(([n,p])=>`<tr><td>${esc(n)}</td><td>${esc(/^\$[\d,.]+(?=\s+\S)/.test(p)?p.match(/^\$[\d,.]+/)[0]:p)}</td></tr>`).join("")}</tbody></table></div>${priced?`<a class="ul" href="#pricing">See all prices</a>`:""}`:`<p class="side-none">Ask about pricing at your free consultation.</p>`}`;
   main.innerHTML=`
   <section class="phead"><div class="t"><span class="crumbs"><a href="index.html">Home</a> / <a href="treatments.html">Treatments</a>${hub&&hub!==slug?` / <a href="${txUrl(hub)}">${group}</a>`:""}</span>
     <h1>${esc(name)}</h1><p>${esc(pg.desc)}</p>
     <div class="row" style="display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin-top:6px"><a class="btn" href="book.html#consult">Book a free consultation</a>${CALL.includes(slug)?`<a class="btn ghost" href="tel:+16132247086">Call (613) 224-7086</a>`:""}${priced?`<a class="ul mono" href="#pricing">See pricing</a>`:""}</div></div>
     <div class="img"><img data-edit="tx:${slug}" src="${IMG[slug]||"../assets/stock/cream.jpg"}" alt=""></div></section>
-  <section class="art"><div class="body">${factHtml}${htmlA.replace(/<div class="prices">/,'<div class="prices" id="pricing">')}
+  <section class="art"><div class="body">${factHtml}${htmlA.replace(/<div class="(prices|tx-menu)">/,'<div class="$1" id="pricing">')}
     ${faq.length?`<h2 class="c-h2" id="faq">Your questions</h2><div class="faqs">${S.faqHtml(faq)}</div>`:""}</div>
     <aside class="side"><div class="card"><span class="mono">${group}</span><b>${esc(name)}</b>
       <div class="facts"><div><span>Consultation</span><b>Free</b></div><div><span>New clients</span><b>10% off first treatment</b></div></div>
@@ -109,7 +123,7 @@ else{
   /* fold each section into an open/close panel so the page isn't one long scroll; the first stays open */
   const bd=main.querySelector(".art .body");[...bd.querySelectorAll(":scope>h2.c-h2")].forEach((h,i)=>{
     if(h.classList.contains("keep")||(h.nextElementSibling&&h.nextElementSibling.classList.contains("faqs")))return; /* prices and packages stay open */
-    const d=document.createElement("details");d.className="acc";if(!bd.querySelector("details.acc"))d.open=true; /* the first folded section starts open */if(h.id)d.id=h.id;
+    const d=document.createElement("details");d.className="acc";if(!bd.querySelector("details.acc")||h.dataset.open)d.open=true; /* the first folded section starts open */if(h.id)d.id=h.id;
     const sm=document.createElement("summary");sm.innerHTML=`<span>${h.innerHTML}</span><i aria-hidden="true"></i>`;d.appendChild(sm);
     const wrap=document.createElement("div");wrap.className="acc-b";d.appendChild(wrap);
     let n=h.nextElementSibling;while(n&&!(n.tagName==="H2")){const nx=n.nextElementSibling;wrap.appendChild(n);n=nx}
@@ -117,6 +131,33 @@ else{
     h.replaceWith(d)});
   /* a treatment named in a list (e.g. the peels on Chemical Peels) links to its own page */
   const ALIAS={"afa peels":"skin-care/afa-peels","the perfect derma peel":"skin-care/perfect-derma-peel","perfect derma peel":"skin-care/perfect-derma-peel","fire & ice resurfacing treatment":"skin-care/fire-ice-facial","fire & ice facial":"skin-care/fire-ice-facial","cosmelan® peel":"skin-care/cosmelan-peel-depigmenting-melasma-treatment","laser genesis":"laser-treatments/laser-genesis","limelight ipl":"laser-treatments/limelight-ipl-photo-rejuvenation","2d skin rejuvenation":"laser-treatments/2d-skin-rejuvenation","skinpen microneedling":"skin-care/skinpen-microneedling","dermaplaning":"skin-care/dermaplaning","chemical peels":"skin-care/chemical-peels","celluma light therapy":"skin-care/celluma-light-therapy","bela md":"skin-care/bela-md","blemiderm acne treatment":""}; /* "" = a heading with no page of its own yet */
+  window.SUB_ALL=()=>{
+    const tx=e=>{const c=e.cloneNode(true);c.querySelectorAll("br").forEach(b=>b.replaceWith("\n"));c.querySelectorAll(".t-li").forEach(b=>b.prepend("\n• "));return c.textContent.replace(/[ \t]+/g," ").replace(/\s*\n\s*/g,"\n").trim()};
+    const pic=im=>{const s0=im.getAttribute("src")||"";S.photoKey(im);const f=im.dataset.orig;return /^https?:/.test(s0)&&!/\/assets\//.test(s0)?s0:f?"../assets/"+f:s0};
+    const split=n=>{const m=/^(.*?)\s+(\d+\s*(?:minutes?|mins?|hours?|hrs?))\s*$/i.exec(n.trim());return{name:(m?m[1]:n).trim(),time:m?m[2].trim():""}};
+    const parse=els=>{const out=[];let pm=null;const addText=t=>{const l=out[out.length-1];if(l&&l.type==="text")l.text+="\n\n"+t;else out.push({type:"text",text:t})};
+      for(const e of els){if(e.classList.contains("t-empty")||e.classList.contains("tx-go"))continue;
+        if(e.classList.contains("prices")||e.classList.contains("pbox")){const rows=[...e.querySelectorAll(".prices>div")].map(r=>({...split((r.querySelector("span")||{}).textContent||""),price:((r.querySelector("b")||{}).textContent||"").trim(),desc:""}));
+          if(!pm){pm={type:"menu",intro:"",rows:[]};out.push(pm)}pm.rows.push(...rows);const n=e.querySelector(".pbox-n");if(n&&tx(n)){pm=null;out.push({type:"text",text:tx(n)})}continue}
+        if(e.classList.contains("tx-menu")){pm=null;out.push({type:"menu",intro:"",rows:[...e.querySelectorAll(":scope>.mi")].map(m=>{const n=m.querySelector(".mi-n"),sm=n&&n.querySelector("small");return{name:n?[...n.childNodes].filter(c=>c!==sm).map(c=>c.textContent).join("").trim():"",time:sm?sm.textContent.trim():"",price:((m.querySelector("b")||{}).textContent||"").trim(),desc:[...m.querySelectorAll(":scope>p")].map(tx).join("\n\n")}})});continue}
+        if(e.tagName==="P"){const t=tx(e);if(!t)continue;if(pm&&pm.rows.length){const l=pm.rows[pm.rows.length-1];l.desc=(l.desc?l.desc+"\n\n":"")+t}else addText(t);continue}
+        pm=null;
+        if(/^H[2-6]$/.test(e.tagName)){const t=tx(e);if(t)out.push({type:"sub",text:t});continue}
+        if(/^(UL|OL)$/.test(e.tagName)){const it=[...e.querySelectorAll("li")].map(tx).filter(Boolean);if(it.length)out.push({type:"list",items:it});continue}
+        if(e.classList.contains("tx-tbl")){const t=e.querySelector("table");if(!t)continue;out.push({type:"table",style:e.classList.contains("cmp")?"compare":"",intro:"",head:[...t.querySelectorAll("thead th")].map(tx),rows:[...t.querySelectorAll("tbody tr")].map(r=>[...r.children].map(tx))});continue}
+        if(e.classList.contains("tx-note")){out.push({type:"note",title:tx(e.querySelector("b")||e).trim(),text:[...e.querySelectorAll("p")].map(tx).join("\n\n")});continue}
+        const ims=e.tagName==="IMG"?[e]:[...e.querySelectorAll("img")];
+        if(ims.length&&(e.tagName==="IMG"||e.tagName==="FIGURE"||e.classList.contains("tx-ba")||!tx(e))){const l=out[out.length-1],add=ims.map(im=>({src:pic(im),alt:((im.closest("figure")||{}).querySelector?.("figcaption")||{}).textContent||""}));if(l&&l.type==="photos")l.imgs.push(...add);else out.push({type:"photos",imgs:add});continue}
+        const t=tx(e);if(t)addText(t)}
+      return out};
+    const drops=[];let cur=null;const nd=(title,open)=>{cur={title,open:!!open,blocks:[],els:[]};drops.push(cur)};
+    for(const e of [...bd.children]){if(e.classList.contains("tx-facts"))continue;if(e.id==="faq"||e.classList.contains("faqs"))break;
+      if(e.tagName==="DETAILS"&&e.classList.contains("acc")){nd(tx(e.querySelector("summary")),false);cur.els.push(...e.querySelector(".acc-b").children);cur=null;continue}
+      if(e.tagName==="H2"){nd(tx(e),true);continue}
+      if(!cur)nd("",true);cur.els.push(e)}
+    drops.forEach(d=>{d.blocks=parse(d.els);delete d.els});
+    if(side)drops.push({title:side.title||"Packages",open:false,blocks:[{type:"table",style:"compare",title:side.title||"Packages",intro:side.intro||"",head:side.head||[],rows:side.rows||[]}]});
+    return drops.filter(d=>d.blocks.length||d.title)};
   window.SUB_OLD=key=>{ /* Studio: the old dropdown named key, as it shows now, as a Studio section */
     const k2=v=>String(v||"").toLowerCase().replace(/[^a-z0-9]+/g,"");const want=k2(key);
     const d=[...bd.querySelectorAll("details.acc")].find(d=>k2((d.querySelector("summary h2")||d.querySelector("summary")).textContent)===want);

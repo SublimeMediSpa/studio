@@ -226,6 +226,7 @@ const SRCH = (() => {
     <div class="mn-try"><span class="mono">Popular</span>${["Laser hair removal", "Acne", "Melasma", "Facials", "Botox", "Gift cards"].map(t => `<button type="button">${t}</button>`).join("")}</div>
     <div class="mn-res" id="mnRes" role="listbox" aria-label="Search results"></div>`;
   mnav.insertBefore(box, mnav.querySelector(".mn-l"));
+  if (matchMedia("(max-width:760px)").matches) box.querySelector("input").placeholder = "Search treatments, products…"; // fits a phone without being cut
   const q = box.querySelector("#mnQ"), res = box.querySelector("#mnRes"), clr = box.querySelector(".mn-sx");
   const hl = (t, toks) => { let h = esc(t); for (const w of toks.filter(w => w.length > 1)) h = h.replace(new RegExp("(^|[^a-z])(" + w.replace(/[^a-z0-9]/g, "") + ")", "gi"), "$1<mark>$2</mark>"); return h };
   const LIM = { Treatments: 6, Products: 6, Journal: 4, Pages: 4 };

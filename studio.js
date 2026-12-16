@@ -527,56 +527,134 @@ const recSave = fn => { const c = Store.draft(), R = (c.recs = withRecs(c)), L =
 /* does this treatment page show any price? (side box prices, a price box or packages table, or a price list) */
 const txPriced = (d, slug) => { const T = withTx(d)[slug] || {}, f = v => String(v ?? "").trim() !== "";
   if ((T.price || []).some(r => f(r.price))) return true;
+  if ((T.drops || []).some(x => !x.hidden && (x.blocks || []).some(b => (b.type === "menu" && (b.rows || []).some(r => f(r.price))) || (b.type === "table" && (b.rows || []).some(r => r.some(f)) && /\$/.test(JSON.stringify(b.rows)))))) return true;
   if ((T.sections || []).some(x => !x.hidden && ((x.type === "price" && (x.rows || []).some(r => f(r.price))) || (x.type === "table" && x.style === "compare" && (x.rows || []).some(r => r.slice(1).some(f)))))) return true;
   if (((d.prices || {})[slug] || []).flat().some(r => f(r.price))) return true;
   return Object.values(withAdds(d)[slug] || {}).flat().some(r => f(r.price)) };
 const txSlugs = () => [...D.treatments.filter(t => t.slug !== "injectables" && (D.txHeads || {})[t.slug]), ...(Store.draft().newTx || []).map(t => ({ slug: t.slug, name: t.name, group: t.group }))]; // + treatments she added
 V.txpages = () => {
-  const d = Store.draft(), T = withTx(d)[curX] || {}, S2 = T.sections || [], heads = (D.txHeads || {})[curX] || [], hide = T.hide || [];
-  const cnt = s => ((withTx(d)[s] || {}).sections || []).length + (((withTx(d)[s] || {}).price || []).length ? 1 : 0);
-  const inp = (v, f, i, ph = "", extra = "") => `<input value="${esc(v)}" data-xs="${i}" data-xf="${f}" placeholder="${esc(ph)}" ${extra}>`;
-  const where = (x, i) => x.type === "facts" ? `<span class="note" style="margin:0">Shows at the top of the page</span>` : x.type === "table" && x.style === "compare" ? `<span class="note" style="margin:0">Shows in the side box next to “Book a consultation”</span>` : x.type === "note" ? `<span class="note" style="margin:0">Sits inside the dropdown above it. Move it in Page order.</span>` : `<label class="f" style="margin:0"><span>Shows as</span><select data-xs="${i}" data-xf="inside"><option value=""${x.inside ? "" : " selected"}>Its own dropdown${x.title ? "" : " (needs a heading)"}</option><option value="1"${x.inside ? " selected" : ""}>Part of the dropdown above it (the heading becomes a subheading)</option></select></label>`;
-  const whereOld = (x, i) => `<label class="f" style="margin:0"><span>Shows</span><select data-xs="${i}" data-xf="after">
-      <option value="__top"${x.after === "__top" ? " selected" : ""}>At the top of the page</option>
-      ${heads.filter(h => !hide.includes(h)).map(h => `<option value="${esc(h)}"${x.after === h ? " selected" : ""}>After “${esc(h)}”</option>`).join("")}
-      <option value="__end"${!x.after || x.after === "__end" || (x.after !== "__top" && !heads.includes(x.after)) ? " selected" : ""}>Before the questions</option></select></label>`;
-  const body = (x, i) => {
-    const rowBtns = (kind) => `<button class="b-ghost b-sm" style="align-self:flex-start" data-xa="addrow" data-xs="${i}">+ Add a ${kind}</button>`;
-    if (x.type === "facts") return (x.rows || []).map((r, ri) => `<div class="prow" style="grid-template-columns:minmax(120px,200px) 1fr auto">${inp(r.k, "k", i, "Label", `data-xr="${ri}"`)}${inp(r.v, "v", i, "What to say", `data-xr="${ri}"`)}<button class="ic" data-xa="rmrow" data-xs="${i}" data-xr="${ri}" title="Remove">×</button></div>`).join("") + rowBtns("fact");
-    if (x.type === "price") return (x.rows || []).map((r, ri) => `<div class="prow">${inp(r.item, "item", i, "e.g. Single treatment", `data-xr="${ri}"`)}${inp(r.price, "price", i, "$0", `data-xr="${ri}" class="pr"`)}<button class="ic" data-xa="rmrow" data-xs="${i}" data-xr="${ri}" title="Remove">×</button></div>`).join("") + rowBtns("price") + `<label class="f"><span>Small note under the prices (optional)</span>${inp(x.note || "", "note", i, "e.g. Prices include tax")}</label>`;
-    if (x.type === "table") { const n = (x.head || []).length;
-      return `<label class="f"><span>Intro line (optional)</span>${inp(x.intro || "", "intro", i)}</label>
-        <div class="xtbl" style="--n:${n}"><div class="xrow xh">${(x.head || []).map((h, ci) => `<input value="${esc(h)}" data-xs="${i}" data-xf="head" data-xc="${ci}" placeholder="${x.style === "compare" && ci === 0 ? "(row names)" : "Column name"}">`).join("")}<span></span></div>
-        ${(x.rows || []).map((r, ri) => `<div class="xrow">${(x.head || []).map((_, ci) => `<textarea rows="1" data-xs="${i}" data-xf="cell" data-xr="${ri}" data-xc="${ci}">${esc(r[ci] || "")}</textarea>`).join("")}<button class="ic" data-xa="rmrow" data-xs="${i}" data-xr="${ri}" title="Remove row">×</button></div>`).join("")}</div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap">${rowBtns("row").replace(' style="align-self:flex-start"', "")}<button class="b-ghost b-sm" data-xa="addcol" data-xs="${i}">+ Add a column</button>${n > 1 ? `<button class="b-ghost b-sm" data-xa="rmcol" data-xs="${i}">Remove last column</button>` : ""}</div>` }
-    if (x.type === "menu") return `<label class="f"><span>Intro line (optional)</span>${inp(x.intro || "", "intro", i)}</label>` + (x.rows || []).map((r, ri, all) => `<div class="xmi"><div class="prow" style="grid-template-columns:1fr 110px 100px auto">${inp(r.name, "name", i, "Treatment name", `data-xr="${ri}"`)}${inp(r.time, "time", i, "e.g. 60 minutes", `data-xr="${ri}"`)}${inp(r.price, "price", i, "$0", `data-xr="${ri}" class="pr"`)}<span class="xsec-b"><button class="ic" data-xa="rup" data-xs="${i}" data-xr="${ri}" title="Move up"${ri ? "" : " disabled"}>↑</button><button class="ic" data-xa="rdn" data-xs="${i}" data-xr="${ri}" title="Move down"${ri < all.length - 1 ? "" : " disabled"}>↓</button><button class="ic" data-xa="rmrow" data-xs="${i}" data-xr="${ri}" title="Remove">×</button></span></div>
-        <textarea rows="2" data-xs="${i}" data-xf="desc" data-xr="${ri}" placeholder="Description (opens when they tap it). Leave empty for a plain row.">${esc(r.desc || "")}</textarea></div>`).join("") + rowBtns("treatment");
-    if (x.type === "text") return `<label class="f"><span>Text: a blank line starts a new paragraph · start a line with ## for a subheading, • for a bullet</span><textarea rows="5" data-xs="${i}" data-xf="text">${esc(x.text || "")}</textarea></label>`;
-    if (x.type === "note") return `<label class="f"><span>Note</span><textarea rows="3" data-xs="${i}" data-xf="text">${esc(x.text || "")}</textarea></label>`;
-    if (x.type === "list") return `<label class="f"><span>Intro line (optional)</span>${inp(x.intro || "", "intro", i)}</label>` + (x.items || []).map((v, ri) => `<div class="prow" style="grid-template-columns:1fr auto">${inp(v, "item", i, "One point", `data-xr="${ri}"`)}<button class="ic" data-xa="rmrow" data-xs="${i}" data-xr="${ri}" title="Remove">×</button></div>`).join("") + rowBtns("point");
-    if (x.type === "photos") return `<div class="xba">${(x.imgs || []).map((m, ri) => `<div><img src="${src(m.src)}" alt="">${inp(m.alt || "", "alt", i, "Caption (optional)", `data-xr="${ri}"`)}<button class="b-ghost b-sm" data-xa="rmrow" data-xs="${i}" data-xr="${ri}">Remove</button></div>`).join("")}</div><button class="b-sec b-sm" style="align-self:flex-start" data-xa="addimg" data-xs="${i}">+ Add a photo</button><div class="xpick" data-xs="${i}" hidden></div>`;
-    return "";
-  };
+  const d = Store.draft(), T = withTx(d)[curX] || {}, drops = T.drops || PE_CACHE[curX], facts = (T.sections || []).find(x => x.type === "facts");
+  const head = `<div class="card-h"><h2>${esc(tName(curX))}</h2><a class="b-ghost b-sm" href="${esc(txView(curX))}" target="_blank" rel="noopener">View page ↗</a>
+      <p>These are the dropdowns on this page, top to bottom, the way visitors see them. Open one to change anything inside it. Every change waits for Publish.</p></div>`;
+  let main;
+  if (!drops) { if (!PE_BUSY[curX]) peLoad(curX); main = PE_BUSY[curX] === "fail" ? `<div class="empty">Couldn't open this page. <button class="b-sec b-sm" data-pe="retry">Try again</button></div>` : `<div class="empty">Opening the page…</div>` }
+  else main = `${facts ? peFacts(facts) : ""}<div class="pe">${drops.map((x, di) => peDrop(x, di, drops.length)).join("") || '<div class="empty">No dropdowns yet.</div>'}</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="b-pri b-sm" data-pe="adddrop">+ Add a dropdown</button>${facts ? "" : `<button class="b-ghost b-sm" data-pe="addfacts">+ Quick facts box (top of the page)</button>`}</div>`;
   return `<div class="split">
-    <div class="tlist">${txSlugs().map(t => `<button data-xt="${esc(t.slug)}" class="${t.slug === curX ? "on" : ""}"><span>${esc(t.name)}</span><small>${cnt(t.slug) || ""}</small></button>`).join("")}</div>
-    <section class="card"><div class="card-h"><h2>${esc(tName(curX))}</h2><a class="b-ghost b-sm" href="https://shop.sublimemedispa.com/pages/treatment?p=${encodeURIComponent(curX)}${Store.changes().count ? "&preview=draft" : ""}" target="_blank" rel="noopener">View page ↗</a>
-      <p>Add sections to this treatment page. Each one shows on the page once it has words in it, in the spot you choose. Wording already on the page is still changed with Edit on page.</p></div>
-      <p class="note" style="margin:0">Prices, including the packages table in the side box, are set on the <a href="#prices" data-goprice="${esc(curX)}">Prices screen</a>.</p>
-      ${S2.map((x, i) => `<div class="pgroup xsec${x.hidden ? " off" : ""}"><div class="xsec-h"><span class="chip plain">${TXT[txKind(x)]}</span>${x.type === "note" || x.type === "facts" ? inp(x.title || "", "title", i, x.type === "note" ? "Important" : "Quick facts") : inp(x.title || "", "title", i, "Section heading")}
-          <span class="xsec-b"><button class="ic" data-xa="up" data-xs="${i}" title="Move up"${i ? "" : " disabled"}>↑</button><button class="ic" data-xa="dn" data-xs="${i}" title="Move down"${i < S2.length - 1 ? "" : " disabled"}>↓</button><button class="b-ghost b-sm" data-xa="hide" data-xs="${i}">${x.hidden ? "Show" : "Hide"}</button><button class="ic" data-xa="del" data-xs="${i}" title="Delete section">×</button></span></div>
-        ${where(x, i)}${body(x, i)}</div>`).join("")}
-      <div class="pgroup"><span class="mono">Add a section</span><div style="display:flex;gap:8px;flex-wrap:wrap">${Object.entries(TXT).map(([k, v]) => `<button class="b-sec b-sm" data-xa="new" data-xk="${k}">+ ${v}</button>`).join("")}</div></div>
-      <div class="pgroup"><span class="mono">Page order</span><p class="note" style="margin:0 0 6px">The dropdowns on the page, top to bottom (the questions always come last). Move them with the arrows. A section set to “Part of the dropdown above it” joins whatever dropdown is just above it here.</p>
-        <div class="xord">${txOrder(T, heads).map((k, oi, all) => { const old = k.startsWith("h:"), h = k.slice(2), x = !old && S2.find(y => y.id === h), off = old ? hide.includes(h) : x.hidden;
-          return `<div class="${off ? "off" : ""}${!old && x.inside ? " in" : ""}"><span class="chip plain">${old ? "Old page" : TXT[txKind(x)]}</span><span class="xo-t">${esc(old ? h : (x.title || "(no heading)"))}${!old && x.inside ? ' <small>part of the dropdown above</small>' : ""}</span>
-            <span class="xsec-b"><button class="ic" data-xa="omv" data-oi="${oi}" data-d="-1" title="Move up"${oi ? "" : " disabled"}>↑</button><button class="ic" data-xa="omv" data-oi="${oi}" data-d="1" title="Move down"${oi < all.length - 1 ? "" : " disabled"}>↓</button>${old ? `<button class="b-sec b-sm" data-xa="oconv" data-oh="${esc(h)}" title="Turn this into a section you can edit here">Edit</button><button class="b-ghost b-sm" data-xa="ohide" data-oh="${esc(h)}">${off ? "Show" : "Hide"}</button>` : ""}</span></div>` }).join("")}</div></div>
-      ${(() => { const L = withRecs(d)[curX] || [], P = h => (CAT || []).find(p => p.h === h); if (!CAT) loadCat();
-        return `<div class="pgroup"><span class="mono">Recommended products</span><p class="note" style="margin:0 0 6px">Shown at the bottom of this page under “Keep the results at home”. Pick up to 4 from your shop, in the order you want them.</p>
-        <div class="xord">${L.map((h, i) => { const p = P(h); return `<div>${p && p.img ? `<img src="${esc(p.img)}&width=80" alt="" style="width:36px;height:36px;object-fit:contain;border-radius:8px;background:#f5eee4">` : ""}<span class="xo-t">${esc(p ? p.t : h)}${p ? ` <small>${esc(p.v)}</small>` : CAT ? ' <small>no longer in your shop, so it won’t show</small>' : ""}</span>
-          <span class="xsec-b"><button class="ic" data-ra="up" data-ri="${i}" title="Move up"${i ? "" : " disabled"}>↑</button><button class="ic" data-ra="dn" data-ri="${i}" title="Move down"${i < L.length - 1 ? "" : " disabled"}>↓</button><button class="ic" data-ra="rm" data-ri="${i}" title="Remove">×</button></span></div>` }).join("") || '<p class="note" style="margin:0">None picked: the page shows a standard set.</p>'}</div>
-        ${L.length < 4 ? (CAT ? `<label class="f" style="margin:6px 0 0"><span>Add a product</span><select data-radd><option value="">Choose a product…</option>${CAT.filter(p => !L.includes(p.h)).sort((x, y) => (x.v + x.t).localeCompare(y.v + y.t)).map(p => `<option value="${esc(p.h)}">${esc(p.v ? p.v + " · " : "")}${esc(p.t)}</option>`).join("")}</select></label>` : '<p class="note" style="margin:0">Loading your products…</p>') : ""}</div>` })()}
+    <div class="tlist">${txSlugs().map(t => `<button data-xt="${esc(t.slug)}" class="${t.slug === curX ? "on" : ""}"><span>${esc(t.name)}</span></button>`).join("")}</div>
+    <section class="card">${head}${main}
+      <p class="note" style="margin:18px 0 0">The short price list in the side box next to “Book a consultation” is set on the <a href="#prices" data-goprice="${esc(curX)}">Prices screen</a>. A comparison table you add here shows in the side box instead.</p>
+      ${peRecs(d)}
     </section></div>`;
 };
+/* ---- Treatment pages editor: each dropdown is a card that looks like the website's, holding blocks ---- */
+const PE_CACHE = {}, PE_BUSY = {}, peOpen = new Set();
+const BK = { text: "Paragraph", sub: "Subheading", list: "Bullet points", menu: "Price menu", table: "Table", photos: "Photo", note: "Important note" };
+const bkNew = k => ({ text: { type: "text", text: "" }, sub: { type: "sub", text: "" }, list: { type: "list", items: [""] }, menu: { type: "menu", intro: "", rows: [{ name: "", time: "", price: "", desc: "" }] },
+  table: { type: "table", style: "", intro: "", head: ["Column 1", "Column 2"], rows: [["", ""]] }, photos: { type: "photos", imgs: [] }, note: { type: "note", title: "Important", text: "" } })[k];
+const txView = slug => { try { if (typeof SITE_COPY === "string") { const h = slug.startsWith("new/") ? slug.slice(4) : slug.split("/").pop(); return "https://sublimemedispa.com/pages/" + h } } catch (e) {} return "../treatment.html?p=" + encodeURIComponent(slug) + (Store.changes().count ? "&preview=draft" : "") };
+const rowsFor = (v, min = 2) => Math.max(min, Math.min(22, String(v || "").split("\n").reduce((n, l) => n + Math.ceil((l.length + 1) / 78), 0)));
+const ta = (v, path, ph, cls = "", min = 2) => `<textarea class="${cls}" rows="${rowsFor(v, min)}" ${path} placeholder="${esc(ph)}">${esc(v || "")}</textarea>`;
+const ip = (v, path, ph, cls = "") => `<input class="${cls}" value="${esc(v || "")}" ${path} placeholder="${esc(ph)}">`;
+function peDrop(x, di, n) {
+  const id = x.id, open = peOpen.has(id), side = (x.blocks || []).some(b => b.type === "table" && b.style === "compare");
+  return `<div class="pe-d${open ? " open" : ""}${x.hidden ? " off" : ""}" data-di="${di}">
+    <div class="pe-h"><button class="pe-x" data-pe="tog" data-d="${di}" title="${open ? "Close" : "Open"}" aria-label="${open ? "Close" : "Open"}"></button>
+      ${ip(x.title, `data-d="${di}" data-f="title"`, di === 0 ? "No title: shows as plain text at the top" : "Dropdown title", "pe-t")}
+      <span class="pe-tools">${x.hidden ? '<span class="chip warn">Hidden</span>' : ""}${side ? '<span class="chip plain">Side box</span>' : ""}
+        <button class="ic" data-pe="dup" data-d="${di}" title="Move up"${di ? "" : " disabled"} data-mv="-1">↑</button><button class="ic" data-pe="dmv" data-d="${di}" data-mv="1" title="Move down"${di < n - 1 ? "" : " disabled"}>↓</button>
+        <button class="b-ghost b-sm" data-pe="hide" data-d="${di}">${x.hidden ? "Show" : "Hide"}</button><button class="ic" data-pe="del" data-d="${di}" title="Delete this dropdown">×</button></span></div>
+    ${open ? `<div class="pe-b">${(x.blocks || []).map((b, bi, all) => peBlock(b, di, bi, all.length)).join("")}
+      <div class="pe-add"><span class="mono">Add</span>${Object.entries(BK).map(([k, v]) => `<button class="b-ghost b-sm" data-pe="addb" data-d="${di}" data-k="${k}">+ ${v}</button>`).join("")}</div>
+      <label class="chk" style="margin-top:4px"><input type="checkbox" data-d="${di}" data-f="open"${x.open ? " checked" : ""}> Open when the page loads</label></div>` : ""}</div>`;
+}
+function peBlock(b, di, bi, n) {
+  const P = (f, extra = "") => `data-d="${di}" data-b="${bi}" data-f="${f}"${extra}`, R = (f, r, extra = "") => P(f, ` data-r="${r}"${extra}`);
+  const tools = `<span class="pe-bt"><span class="mono">${b.type === "table" && b.style === "compare" ? "Comparison table · side box" : BK[b.type] || b.type}</span><button class="ic" data-pe="bmv" ${P("", ' data-mv="-1"')} title="Move up"${bi ? "" : " disabled"}>↑</button><button class="ic" data-pe="bmv" ${P("", ' data-mv="1"')} title="Move down"${bi < n - 1 ? "" : " disabled"}>↓</button><button class="ic" data-pe="bdel" ${P("")} title="Remove">×</button></span>`;
+  let body = "";
+  if (b.type === "text") body = ta(b.text, P("text"), "Write a paragraph. A blank line starts a new one.", "pe-p", 2);
+  if (b.type === "sub") body = ip(b.text, P("text"), "Subheading", "pe-h3");
+  if (b.type === "list") body = `<ul class="pe-ul">${(b.items || []).map((v, r) => `<li>${ip(v, R("item", r), "One point")}<button class="ic" data-pe="rrm" ${R("", r)} title="Remove">×</button></li>`).join("")}</ul><button class="b-ghost b-sm" data-pe="radd" ${P("")}>+ Add a point</button>`;
+  if (b.type === "menu") body = `${b.intro ? ta(b.intro, P("intro"), "Intro (optional)", "pe-p", 1) : ""}<div class="pe-menu">${(b.rows || []).map((r, ri, all) => `<div class="pe-mi">
+      <div class="pe-mr">${ip(r.name, R("name", ri), "Treatment name", "pe-mn")}${ip(r.time, R("time", ri), "Time (optional)", "pe-mt")}<i></i>${ip(r.price, R("price", ri), "$0", "pe-mp")}
+        <span class="pe-rt"><button class="ic" data-pe="rmv" ${R("", ri, ' data-mv="-1"')} title="Move up"${ri ? "" : " disabled"}>↑</button><button class="ic" data-pe="rmv" ${R("", ri, ' data-mv="1"')} title="Move down"${ri < all.length - 1 ? "" : " disabled"}>↓</button><button class="ic" data-pe="rrm" ${R("", ri)} title="Remove">×</button></span></div>
+      ${ta(r.desc, R("desc", ri), "Description, shown when they tap it (optional)", "pe-md", 1)}</div>`).join("")}</div>
+    <button class="b-ghost b-sm" data-pe="radd" ${P("")}>+ Add a treatment</button>`;
+  if (b.type === "table") { const nc = (b.head || []).length;
+    body = `<div class="xtbl" style="--n:${nc}"><div class="xrow xh">${(b.head || []).map((h, c) => ip(h, P("head", ` data-c="${c}"`), b.style === "compare" && c === 0 ? "(row names)" : "Column name")).join("")}<span></span></div>
+      ${(b.rows || []).map((row, ri) => `<div class="xrow">${(b.head || []).map((_, c) => `<textarea rows="1" ${R("cell", ri, ` data-c="${c}"`)}>${esc(row[c] || "")}</textarea>`).join("")}<button class="ic" data-pe="rrm" ${R("", ri)} title="Remove row">×</button></div>`).join("")}</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="b-ghost b-sm" data-pe="radd" ${P("")}>+ Add a row</button><button class="b-ghost b-sm" data-pe="cadd" ${P("")}>+ Add a column</button>${nc > 1 ? `<button class="b-ghost b-sm" data-pe="crm" ${P("")}>Remove last column</button>` : ""}
+      <label class="chk" style="margin:0"><input type="checkbox" ${P("style")}${b.style === "compare" ? " checked" : ""}> Show in the side box (packages / comparison)</label></div>` }
+  if (b.type === "photos") body = `<div class="xba">${(b.imgs || []).map((m, r) => `<div><img src="${src(m.src)}" alt="">${ip(m.alt, R("alt", r), "Caption (optional)")}<button class="b-ghost b-sm" data-pe="rrm" ${R("", r)}>Remove</button></div>`).join("")}</div>
+    <button class="b-sec b-sm" data-pe="addimg" ${P("")}>+ Add a photo</button><div class="xpick" data-pk="${di}-${bi}"></div>`;
+  if (b.type === "note") body = `<div class="pe-note">${ip(b.title, P("title"), "Important", "pe-nt")}${ta(b.text, P("text"), "What they need to know", "pe-p", 2)}</div>`;
+  return `<div class="pe-blk pe-${b.type}">${tools}${body}</div>`;
+}
+const peFacts = x => `<div class="pe-d open pe-facts"><div class="pe-h"><span class="mono" style="flex:1">Quick facts box · top of the page</span><button class="ic" data-pe="factsdel" title="Remove the box">×</button></div><div class="pe-b">
+  ${(x.rows || []).map((r, ri) => `<div class="prow" style="grid-template-columns:minmax(120px,200px) 1fr auto">${ip(r.k, `data-fk="k" data-r="${ri}"`, "Label")}${ip(r.v, `data-fk="v" data-r="${ri}"`, "What to say")}<button class="ic" data-pe="factrm" data-r="${ri}" title="Remove">×</button></div>`).join("")}
+  <button class="b-ghost b-sm" data-pe="factadd">+ Add a fact</button></div></div>`;
+const peRecs = d => { const L = withRecs(d)[curX] || [], P = h => (CAT || []).find(p => p.h === h); if (!CAT) loadCat();
+  return `<div class="pgroup" style="margin-top:22px"><span class="mono">Recommended products</span><p class="note" style="margin:0 0 6px">Shown at the bottom of this page under “Keep the results at home”. Pick up to 4 from your shop, in the order you want them.</p>
+    <div class="xord">${L.map((h, i) => { const p = P(h); return `<div>${p && p.img ? `<img src="${esc(p.img)}&width=80" alt="" style="width:36px;height:36px;object-fit:contain;border-radius:8px;background:#f5eee4">` : ""}<span class="xo-t">${esc(p ? p.t : h)}${p ? ` <small>${esc(p.v)}</small>` : CAT ? " <small>no longer in your shop</small>" : ""}</span>
+      <span class="xsec-b"><button class="ic" data-ra="up" data-ri="${i}" title="Move up"${i ? "" : " disabled"}>↑</button><button class="ic" data-ra="dn" data-ri="${i}" title="Move down"${i < L.length - 1 ? "" : " disabled"}>↓</button><button class="ic" data-ra="rm" data-ri="${i}" title="Remove">×</button></span></div>` }).join("")}</div>
+    ${L.length < 4 ? (CAT ? `<label class="f" style="margin:6px 0 0"><span>Add a product</span><select data-radd><option value="">Choose a product…</option>${CAT.filter(p => !L.includes(p.h)).sort((x, y) => (x.v + x.t).localeCompare(y.v + y.t)).map(p => `<option value="${esc(p.h)}">${esc(p.v ? p.v + " · " : "")}${esc(p.t)}</option>`).join("")}</select></label>` : '<p class="note">Loading your products…</p>') : ""}</div>` };
+/* read the page as visitors see it now (her wording, prices and photos) into cards, the first time she opens it here */
+const STUDIO_SITE = () => { try { return SITE_COPY } catch (e) { return "" } };
+function peLoad(slug) {
+  PE_BUSY[slug] = "busy";
+  const f = document.createElement("iframe"); f.style.cssText = "position:fixed;left:-3000px;top:0;width:1200px;height:900px;border:0";
+  f.src = (STUDIO_SITE() || "../") + "treatment.html?p=" + encodeURIComponent(slug) + (STUDIO_SITE() ? "" : "&preview=draft");
+  let tries = 0; const done = drops => { f.remove(); if (!drops) { PE_BUSY[slug] = "fail" } else { PE_CACHE[slug] = drops.map((x, i) => ({ id: uid("d"), ...x })); if (PE_CACHE[slug][0]) peOpen.add(PE_CACHE[slug][0].id); delete PE_BUSY[slug] } if (route() === "txpages" && curX === slug) go() };
+  f.onload = () => { const look = () => { let w; try { w = f.contentWindow } catch (e) {} if (w && w.SUB_ALL && w.document.querySelector(".art .body")) return done(w.SUB_ALL()); if (++tries > 60) return done(null); setTimeout(look, 150) }; look() };
+  document.body.appendChild(f);
+}
+/* save: the first change on a page stores its cards; the older Studio sections it replaces (all but quick facts) are dropped */
+const peSave = (fn, rerender = true) => txSave(T => { if (!T.drops) { T.drops = clone(PE_CACHE[curX] || []); T.sections = (T.sections || []).filter(x => x.type === "facts"); delete T.order; delete T.hide; delete T.conv } fn(T.drops, T) }, rerender);
+const txSave = (fn, rerender = true) => { const c = Store.draft(); c.tx = withTx(c); const T = c.tx[curX] = clone(c.tx[curX] || {}); T.sections = T.sections || []; fn(T); Store.save(c); if (rerender) go() };
+document.addEventListener("click", e => {
+  if (route() !== "txpages" || e.target.closest("#sheet")) return;
+  const xt = e.target.closest("[data-xt]"); if (xt) { curX = xt.dataset.xt; return go() }
+  const t = e.target.closest("[data-pe]"); if (!t) return; e.preventDefault();
+  const a = t.dataset.pe, di = +t.dataset.d, bi = +t.dataset.b, r = +t.dataset.r, mv = +t.dataset.mv;
+  if (a === "retry") { delete PE_BUSY[curX]; return go() }
+  if (a === "tog") { const D2 = (withTx(Store.draft())[curX] || {}).drops || PE_CACHE[curX], id = D2[di].id; peOpen.has(id) ? peOpen.delete(id) : peOpen.add(id); return go() }
+  if (a === "addimg") { const box = document.querySelector(`.xpick[data-pk="${di}-${bi}"]`); return inlinePicker(box, "", s => peSave(L => { L[di].blocks[bi].imgs.push({ src: s, alt: "" }) })) }
+  if (a === "addfacts") return txSave(T => { T.sections.push({ id: uid("x"), ...txNew("facts") }) });
+  if (a === "factsdel") { if (!confirm("Remove the quick facts box?")) return; return txSave(T => { T.sections = T.sections.filter(x => x.type !== "facts") }) }
+  if (a === "factadd") return txSave(T => { T.sections.find(x => x.type === "facts").rows.push({ k: "", v: "" }) });
+  if (a === "factrm") return txSave(T => { T.sections.find(x => x.type === "facts").rows.splice(r, 1) });
+  peSave(L => {
+    const swap = (arr, i, j) => { if (j >= 0 && j < arr.length) [arr[i], arr[j]] = [arr[j], arr[i]] };
+    if (a === "adddrop") { const x = { id: uid("d"), title: "", open: false, blocks: [{ type: "text", text: "" }] }; L.push(x); peOpen.add(x.id) }
+    if (a === "dup" || a === "dmv") swap(L, di, di + mv);
+    if (a === "hide") L[di].hidden = !L[di].hidden;
+    if (a === "del") { if (!confirm(`Delete the “${L[di].title || "untitled"}” dropdown and everything in it?`)) return; L.splice(di, 1) }
+    if (a === "addb") { L[di].blocks = L[di].blocks || []; L[di].blocks.push(bkNew(t.dataset.k)) }
+    const b = L[di] && L[di].blocks && L[di].blocks[bi];
+    if (a === "bmv") swap(L[di].blocks, bi, bi + mv);
+    if (a === "bdel") { if (!confirm(`Remove this ${(BK[b.type] || "block").toLowerCase()}?`)) return; L[di].blocks.splice(bi, 1) }
+    if (a === "radd") { if (b.type === "list") b.items.push(""); else if (b.type === "menu") b.rows.push({ name: "", time: "", price: "", desc: "" }); else if (b.type === "table") b.rows.push(b.head.map(() => "")) }
+    if (a === "rrm") (b.type === "list" ? b.items : b.type === "photos" ? b.imgs : b.rows).splice(r, 1);
+    if (a === "rmv") swap(b.rows, r, r + mv);
+    if (a === "cadd") { b.head.push(""); b.rows.forEach(row => row.push("")) }
+    if (a === "crm") { b.head.pop(); b.rows.forEach(row => row.length = b.head.length) }
+  });
+});
+document.addEventListener("input", e => { const el = e.target; if (route() !== "txpages" || el.tagName !== "TEXTAREA" || !el.closest(".pe,.pe-facts")) return; el.rows = rowsFor(el.value, el.classList.contains("pe-md") ? 1 : 2) });
+document.addEventListener("change", e => {
+  const el = e.target; if (route() !== "txpages" || el.closest("#sheet")) return;
+  if (el.dataset.fk !== undefined) return txSave(T => { T.sections.find(x => x.type === "facts").rows[+el.dataset.r][el.dataset.fk] = el.value.trim() }, false);
+  if (el.dataset.d === undefined || !el.dataset.f) return;
+  const di = +el.dataset.d, bi = el.dataset.b, f = el.dataset.f, r = +el.dataset.r, c = +el.dataset.c, v = el.type === "checkbox" ? el.checked : el.tagName === "TEXTAREA" ? el.value.replace(/[ \t]+$/gm, "").trim() : el.value.trim();
+  peSave(L => { const x = L[di];
+    if (bi === undefined) { x[f] = v; return }
+    const b = x.blocks[+bi];
+    if (f === "style") b.style = v ? "compare" : "";
+    else if (f === "cell") b.rows[r][c] = v; else if (f === "head") b.head[c] = v;
+    else if (el.dataset.r !== undefined) { if (b.type === "list") b.items[r] = v; else if (b.type === "photos") b.imgs[r].alt = v; else b.rows[r][f] = v }
+    else b[f] = v }, f === "style" || f === "open");
+  toast("Saved. Publish to put it live.", 1400);
+});
 /* side box prices and the packages table, edited from the Prices screen */
 const spSave = (slug, fn, rerender = true) => { const c = Store.draft(); c.tx = withTx(c); const T = c.tx[slug] = clone(c.tx[slug] || {}); T.sections = T.sections || []; fn(T); Store.save(c); if (rerender) go() };
 document.addEventListener("click", e => {
@@ -584,58 +662,14 @@ document.addEventListener("click", e => {
   const t = e.target.closest("[data-sp]"); if (!t || route() !== "prices") return; const a = t.dataset;
   if (a.sp === "add") { spSave(curT, T => { (T.price = T.price || []).push({ item: "", price: "" }) }); const ins = $$('[data-spi][data-spf="item"]'); if (ins.length) ins[ins.length - 1].focus(); return }
   if (a.sp === "rm") return spSave(curT, T => { T.price.splice(+a.spr, 1); if (!T.price.length) delete T.price });
-  if (a.sp === "pk") { spSave(curT, T => { if (!T.sections.some(x => x.type === "table" && x.style === "compare")) T.sections.push({ id: uid("x"), ...txNew("compare") }) }, false); curX = curT; location.hash = "txpages" }
+  if (a.sp === "pk") { spSave(curT, T => { const pk = { id: uid("d"), title: "Packages", open: false, blocks: [{ type: "table", style: "compare", title: "Packages", intro: "", head: ["", "Option 1", "Option 2", "Option 3"], rows: [["Price", "", "", ""], ["Visits", "", "", ""]] }] };
+    if (T.drops || PE_CACHE[curT]) { if (!T.drops) { T.drops = clone(PE_CACHE[curT]); T.sections = T.sections.filter(x => x.type === "facts"); delete T.order; delete T.hide; delete T.conv } if (!T.drops.some(x => (x.blocks || []).some(b => b.type === "table" && b.style === "compare"))) { T.drops.push(pk); peOpen.add(pk.id) } }
+    else if (!T.sections.some(x => x.type === "table" && x.style === "compare")) T.sections.push({ id: uid("x"), ...txNew("compare") }) }, false); curX = curT; location.hash = "txpages" }
 });
 document.addEventListener("change", e => { const el = e.target; if (route() !== "prices" || el.dataset.spi === undefined) return; spSave(curT, T => { T.price[+el.dataset.spi][el.dataset.spf] = el.value.trim() }, false) });
 document.addEventListener("click", e => { const t = e.target.closest("[data-ra]"); if (!t || route() !== "txpages") return; const i = +t.dataset.ri, a = t.dataset.ra;
   recSave(L => { if (a === "rm") L.splice(i, 1); else { const j = i + (a === "up" ? -1 : 1); [L[i], L[j]] = [L[j], L[i]] } }) });
 document.addEventListener("change", e => { const el = e.target; if (route() !== "txpages" || el.dataset.radd === undefined || !el.value) return; recSave(L => { if (L.length < 4 && !L.includes(el.value)) L.push(el.value) }) });
-/* turn an old-page dropdown into a Studio section: read it from the page as it shows now (her wording and prices), put it in the same spot, hide the old one */
-const STUDIO_SITE = () => { try { return SITE_COPY } catch (e) { return "" } }; /* Studio on Shopify: its copy of the site, with her draft */
-function txConvert(key, btn) {
-  const slug = curX; btn.disabled = true; btn.textContent = "Reading the page…";
-  const f = document.createElement("iframe"); f.style.cssText = "position:fixed;left:-3000px;top:0;width:1200px;height:900px;border:0"; f.src = (STUDIO_SITE() || "../") + "treatment.html?p=" + encodeURIComponent(slug) + (STUDIO_SITE() ? "" : "&preview=draft");
-  let tries = 0; const done = sec => { f.remove(); if (!sec) { btn.disabled = false; btn.textContent = "Edit"; return toast("Couldn't read that section. Try again.") }
-    txSave(T => { const o = txOrder(T, (D.txHeads || {})[slug] || []), id = uid("x"); T.sections.push({ id, ...sec }); const at = o.indexOf("h:" + key); if (at >= 0) o.splice(at, 1, "s:" + id); else o.push("s:" + id); T.order = o; T.hide = [...new Set([...(T.hide || []), key])]; T.conv = [...new Set([...(T.conv || []), key])] });
-    toast("Ready to edit: “" + (sec.title || key) + "”") };
-  f.onload = () => { const look = () => { let w; try { w = f.contentWindow } catch (e) {} if (w && w.SUB_OLD && w.document.querySelector("details.acc")) return done(w.SUB_OLD(key)); if (++tries > 40) return done(null); setTimeout(look, 150) }; look() };
-  document.body.appendChild(f);
-}
-const txSave = (fn, rerender = true) => { const c = Store.draft(); c.tx = withTx(c); const T = c.tx[curX] = clone(c.tx[curX] || {}); T.sections = T.sections || []; fn(T); Store.save(c); if (rerender) go() };
-document.addEventListener("click", e => {
-  const t = e.target.closest("[data-xt],[data-xa]"); if (!t || t.closest("#sheet") || route() !== "txpages") return;
-  const a = t.dataset, i = +a.xs, r = +a.xr;
-  if (a.xt) { curX = a.xt; return go() }
-  if (a.xa === "new") return txSave(T => T.sections.push({ id: uid("x"), ...txNew(a.xk) }));
-  if (a.xa === "omv") return txSave(T => { const o = txOrder(T, (D.txHeads || {})[curX] || []), i2 = +a.oi, j2 = i2 + +a.d; if (j2 < 0 || j2 >= o.length) return; [o[i2], o[j2]] = [o[j2], o[i2]]; T.order = o });
-  if (a.xa === "oconv") return txConvert(a.oh, t);
-  if (a.xa === "ohide") return txSave(T => { const h = a.oh, st = new Set(T.hide || []); st.has(h) ? st.delete(h) : st.add(h); T.hide = [...st] });
-  if (a.xa === "padd") { txSave(T => { (T.price = T.price || []).push({ item: "", price: "" }) }); const ins = $$('[data-xp][data-xf="item"]'); if (ins.length) ins[ins.length - 1].focus(); return }
-  if (a.xa === "prm") return txSave(T => { T.price.splice(r, 1); if (!T.price.length) delete T.price });
-  if (a.xa === "addimg") { const box = document.querySelector(`.xpick[data-xs="${i}"]`); return inlinePicker(box, "", s => txSave(T => T.sections[i].imgs.push({ src: s, alt: "" }))) }
-  txSave(T => { const x = T.sections[i], mv = d => { const [y] = T.sections.splice(i, 1); T.sections.splice(i + d, 0, y) };
-    if (a.xa === "up") mv(-1); if (a.xa === "dn") mv(1);
-    if (a.xa === "hide") x.hidden = !x.hidden;
-    if (a.xa === "del") { if (!confirm(`Delete the “${x.title || TXT[txKind(x)]}” section?`)) return; T.sections.splice(i, 1) }
-    if (a.xa === "addrow") { if (x.type === "facts") x.rows.push({ k: "", v: "" }); else if (x.type === "price") x.rows.push({ item: "", price: "" }); else if (x.type === "list") x.items.push(""); else if (x.type === "table") x.rows.push(x.head.map(() => "")); else if (x.type === "menu") x.rows.push({ name: "", time: "", price: "", desc: "" }) }
-    if (a.xa === "rup" || a.xa === "rdn") { const j = r + (a.xa === "rup" ? -1 : 1); if (j >= 0 && j < x.rows.length) [x.rows[r], x.rows[j]] = [x.rows[j], x.rows[r]] }
-    if (a.xa === "rmrow") { (x.type === "list" ? x.items : x.type === "photos" ? x.imgs : x.rows).splice(r, 1) }
-    if (a.xa === "addcol") { x.head.push(""); x.rows.forEach(row => row.push("")) }
-    if (a.xa === "rmcol") { x.head.pop(); x.rows.forEach(row => row.length = x.head.length) }
-  });
-});
-document.addEventListener("change", e => {
-  const el = e.target; if (el.closest("#sheet") || route() !== "txpages") return;
-  if (el.dataset.xhide !== undefined) return txSave(T => { const h = el.dataset.xhide, s = new Set(T.hide || []); el.checked ? s.delete(h) : s.add(h); T.hide = [...s] });
-  if (el.dataset.xp !== undefined) return txSave(T => { T.price[+el.dataset.xp][el.dataset.xf] = el.value.trim() }, false);
-  if (el.dataset.xs === undefined) return;
-  const i = +el.dataset.xs, f = el.dataset.xf, r = +el.dataset.xr, ci = +el.dataset.xc, v = el.value.trim();
-  txSave(T => { const x = T.sections[i];
-    if (f === "cell") x.rows[r][ci] = v; else if (f === "head") x.head[ci] = v;
-    else if (el.dataset.xr !== undefined) { if (x.type === "list") x.items[r] = v; else if (x.type === "photos") x.imgs[r].alt = v; else x.rows[r][f] = v }
-    else x[f] = v }, f === "after" || f === "inside");
-});
-
 /* ---------- Offers: packages, memberships, gift cards. Each page fills itself from these lists ---------- */
 const OF = {
   packages: { name: "Packages", one: "package", page: "packages.html", nm: x => x.name, pr: x => x.price,
