@@ -487,10 +487,11 @@ V.prices = () => {
 
 /* ---------- Treatment pages: sections added to a treatment page (quick facts, price box, tables, a note, a list, photos) ---------- */
 const withTx = c => ({ ...(D.tx || {}), ...((c && c.tx) || {}) });
-const TXT = { facts: "Quick facts", text: "Text", price: "Price box", table: "Table", compare: "Comparison table", note: "Important note", list: "Bulleted list", photos: "Before & after photos" };
+const TXT = { facts: "Quick facts", text: "Text", menu: "Treatment menu", price: "Price box", table: "Table", compare: "Comparison table", note: "Important note", list: "Bulleted list", photos: "Before & after photos" };
 const txKind = x => x.type === "table" && x.style === "compare" ? "compare" : x.type;
 const txNew = k => ({
   text: { type: "text", title: "", text: "", inside: "1" },
+  menu: { type: "menu", title: "", intro: "", rows: [{ name: "", time: "", price: "", desc: "" }] },
   facts: { type: "facts", title: "Quick facts", rows: [{ k: "Downtime", v: "" }, { k: "Results", v: "" }, { k: "Skin types", v: "" }] },
   price: { type: "price", title: "Pricing", after: "__top", rows: [{ item: "Single treatment", price: "" }], note: "" },
   table: { type: "table", title: "", after: "__end", intro: "", head: ["Column 1", "Column 2"], rows: [["", ""]] },
@@ -503,9 +504,9 @@ let curX = (D.treatments.find(t => t.slug !== "injectables") || {}).slug;
 /* the order of the dropdowns: her saved order, else the old page's order with new sections placed where they were set to show */
 const txInOrder = x => x.type !== "facts" && !(x.type === "table" && x.style === "compare");
 function txOrder(T, heads) {
-  const secs = (T.sections || []).filter(txInOrder), keys = [...heads.map(h => "h:" + h), ...secs.map(x => "s:" + x.id)];
+  const secs = (T.sections || []).filter(txInOrder), keys = [...heads.filter(h => !(T.conv || []).includes(h)).map(h => "h:" + h), ...secs.map(x => "s:" + x.id)];
   if (T.order && T.order.length) { const o = T.order.filter(k => keys.includes(k)); keys.forEach(k => { if (!o.includes(k)) o.push(k) }); return o }
-  const o = heads.map(h => "h:" + h); let top = 0;
+  const o = heads.filter(h => !(T.conv || []).includes(h)).map(h => "h:" + h); let top = 0;
   secs.forEach(x => { const k = "s:" + x.id;
     if (x.after === "__top") o.splice(top++, 0, k);
     else { const a = x.after && x.after !== "__end" ? o.indexOf("h:" + x.after) : -1; if (a < 0) o.push(k); else { let n = a + 1; while (n < o.length && o[n].startsWith("s:")) n++; o.splice(n, 0, k) } } });
@@ -543,7 +544,9 @@ V.txpages = () => {
         <div class="xtbl" style="--n:${n}"><div class="xrow xh">${(x.head || []).map((h, ci) => `<input value="${esc(h)}" data-xs="${i}" data-xf="head" data-xc="${ci}" placeholder="${x.style === "compare" && ci === 0 ? "(row names)" : "Column name"}">`).join("")}<span></span></div>
         ${(x.rows || []).map((r, ri) => `<div class="xrow">${(x.head || []).map((_, ci) => `<textarea rows="1" data-xs="${i}" data-xf="cell" data-xr="${ri}" data-xc="${ci}">${esc(r[ci] || "")}</textarea>`).join("")}<button class="ic" data-xa="rmrow" data-xs="${i}" data-xr="${ri}" title="Remove row">×</button></div>`).join("")}</div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">${rowBtns("row").replace(' style="align-self:flex-start"', "")}<button class="b-ghost b-sm" data-xa="addcol" data-xs="${i}">+ Add a column</button>${n > 1 ? `<button class="b-ghost b-sm" data-xa="rmcol" data-xs="${i}">Remove last column</button>` : ""}</div>` }
-    if (x.type === "text") return `<label class="f"><span>Text (a blank line starts a new paragraph)</span><textarea rows="5" data-xs="${i}" data-xf="text">${esc(x.text || "")}</textarea></label>`;
+    if (x.type === "menu") return `<label class="f"><span>Intro line (optional)</span>${inp(x.intro || "", "intro", i)}</label>` + (x.rows || []).map((r, ri, all) => `<div class="xmi"><div class="prow" style="grid-template-columns:1fr 110px 100px auto">${inp(r.name, "name", i, "Treatment name", `data-xr="${ri}"`)}${inp(r.time, "time", i, "e.g. 60 minutes", `data-xr="${ri}"`)}${inp(r.price, "price", i, "$0", `data-xr="${ri}" class="pr"`)}<span class="xsec-b"><button class="ic" data-xa="rup" data-xs="${i}" data-xr="${ri}" title="Move up"${ri ? "" : " disabled"}>↑</button><button class="ic" data-xa="rdn" data-xs="${i}" data-xr="${ri}" title="Move down"${ri < all.length - 1 ? "" : " disabled"}>↓</button><button class="ic" data-xa="rmrow" data-xs="${i}" data-xr="${ri}" title="Remove">×</button></span></div>
+        <textarea rows="2" data-xs="${i}" data-xf="desc" data-xr="${ri}" placeholder="Description (opens when they tap it). Leave empty for a plain row.">${esc(r.desc || "")}</textarea></div>`).join("") + rowBtns("treatment");
+    if (x.type === "text") return `<label class="f"><span>Text: a blank line starts a new paragraph · start a line with ## for a subheading, • for a bullet</span><textarea rows="5" data-xs="${i}" data-xf="text">${esc(x.text || "")}</textarea></label>`;
     if (x.type === "note") return `<label class="f"><span>Note</span><textarea rows="3" data-xs="${i}" data-xf="text">${esc(x.text || "")}</textarea></label>`;
     if (x.type === "list") return `<label class="f"><span>Intro line (optional)</span>${inp(x.intro || "", "intro", i)}</label>` + (x.items || []).map((v, ri) => `<div class="prow" style="grid-template-columns:1fr auto">${inp(v, "item", i, "One point", `data-xr="${ri}"`)}<button class="ic" data-xa="rmrow" data-xs="${i}" data-xr="${ri}" title="Remove">×</button></div>`).join("") + rowBtns("point");
     if (x.type === "photos") return `<div class="xba">${(x.imgs || []).map((m, ri) => `<div><img src="${src(m.src)}" alt="">${inp(m.alt || "", "alt", i, "Caption (optional)", `data-xr="${ri}"`)}<button class="b-ghost b-sm" data-xa="rmrow" data-xs="${i}" data-xr="${ri}">Remove</button></div>`).join("")}</div><button class="b-sec b-sm" style="align-self:flex-start" data-xa="addimg" data-xs="${i}">+ Add a photo</button><div class="xpick" data-xs="${i}" hidden></div>`;
@@ -561,7 +564,7 @@ V.txpages = () => {
       <div class="pgroup"><span class="mono">Page order</span><p class="note" style="margin:0 0 6px">The dropdowns on the page, top to bottom (the questions always come last). Move them with the arrows. A section set to “Part of the dropdown above it” joins whatever dropdown is just above it here.</p>
         <div class="xord">${txOrder(T, heads).map((k, oi, all) => { const old = k.startsWith("h:"), h = k.slice(2), x = !old && S2.find(y => y.id === h), off = old ? hide.includes(h) : x.hidden;
           return `<div class="${off ? "off" : ""}${!old && x.inside ? " in" : ""}"><span class="chip plain">${old ? "Old page" : TXT[txKind(x)]}</span><span class="xo-t">${esc(old ? h : (x.title || "(no heading)"))}${!old && x.inside ? ' <small>part of the dropdown above</small>' : ""}</span>
-            <span class="xsec-b"><button class="ic" data-xa="omv" data-oi="${oi}" data-d="-1" title="Move up"${oi ? "" : " disabled"}>↑</button><button class="ic" data-xa="omv" data-oi="${oi}" data-d="1" title="Move down"${oi < all.length - 1 ? "" : " disabled"}>↓</button>${old ? `<button class="b-ghost b-sm" data-xa="ohide" data-oh="${esc(h)}">${off ? "Show" : "Hide"}</button>` : ""}</span></div>` }).join("")}</div></div>
+            <span class="xsec-b"><button class="ic" data-xa="omv" data-oi="${oi}" data-d="-1" title="Move up"${oi ? "" : " disabled"}>↑</button><button class="ic" data-xa="omv" data-oi="${oi}" data-d="1" title="Move down"${oi < all.length - 1 ? "" : " disabled"}>↓</button>${old ? `<button class="b-sec b-sm" data-xa="oconv" data-oh="${esc(h)}" title="Turn this into a section you can edit here">Edit</button><button class="b-ghost b-sm" data-xa="ohide" data-oh="${esc(h)}">${off ? "Show" : "Hide"}</button>` : ""}</span></div>` }).join("")}</div></div>
       ${(() => { const L = withRecs(d)[curX] || [], P = h => (CAT || []).find(p => p.h === h); if (!CAT) loadCat();
         return `<div class="pgroup"><span class="mono">Recommended products</span><p class="note" style="margin:0 0 6px">Shown at the bottom of this page under “Keep the results at home”. Pick up to 4 from your shop, in the order you want them.</p>
         <div class="xord">${L.map((h, i) => { const p = P(h); return `<div>${p && p.img ? `<img src="${esc(p.img)}&width=80" alt="" style="width:36px;height:36px;object-fit:contain;border-radius:8px;background:#f5eee4">` : ""}<span class="xo-t">${esc(p ? p.t : h)}${p ? ` <small>${esc(p.v)}</small>` : CAT ? ' <small>no longer in your shop, so it won’t show</small>' : ""}</span>
@@ -582,6 +585,17 @@ document.addEventListener("change", e => { const el = e.target; if (route() !== 
 document.addEventListener("click", e => { const t = e.target.closest("[data-ra]"); if (!t || route() !== "txpages") return; const i = +t.dataset.ri, a = t.dataset.ra;
   recSave(L => { if (a === "rm") L.splice(i, 1); else { const j = i + (a === "up" ? -1 : 1); [L[i], L[j]] = [L[j], L[i]] } }) });
 document.addEventListener("change", e => { const el = e.target; if (route() !== "txpages" || el.dataset.radd === undefined || !el.value) return; recSave(L => { if (L.length < 4 && !L.includes(el.value)) L.push(el.value) }) });
+/* turn an old-page dropdown into a Studio section: read it from the page as it shows now (her wording and prices), put it in the same spot, hide the old one */
+const STUDIO_SITE = () => { try { return SITE_COPY } catch (e) { return "" } }; /* Studio on Shopify: its copy of the site, with her draft */
+function txConvert(key, btn) {
+  const slug = curX; btn.disabled = true; btn.textContent = "Reading the page…";
+  const f = document.createElement("iframe"); f.style.cssText = "position:fixed;left:-3000px;top:0;width:1200px;height:900px;border:0"; f.src = (STUDIO_SITE() || "../") + "treatment.html?p=" + encodeURIComponent(slug) + (STUDIO_SITE() ? "" : "&preview=draft");
+  let tries = 0; const done = sec => { f.remove(); if (!sec) { btn.disabled = false; btn.textContent = "Edit"; return toast("Couldn't read that section. Try again.") }
+    txSave(T => { const o = txOrder(T, (D.txHeads || {})[slug] || []), id = uid("x"); T.sections.push({ id, ...sec }); const at = o.indexOf("h:" + key); if (at >= 0) o.splice(at, 1, "s:" + id); else o.push("s:" + id); T.order = o; T.hide = [...new Set([...(T.hide || []), key])]; T.conv = [...new Set([...(T.conv || []), key])] });
+    toast("Ready to edit: “" + (sec.title || key) + "”") };
+  f.onload = () => { const look = () => { let w; try { w = f.contentWindow } catch (e) {} if (w && w.SUB_OLD && w.document.querySelector("details.acc")) return done(w.SUB_OLD(key)); if (++tries > 40) return done(null); setTimeout(look, 150) }; look() };
+  document.body.appendChild(f);
+}
 const txSave = (fn, rerender = true) => { const c = Store.draft(); c.tx = withTx(c); const T = c.tx[curX] = clone(c.tx[curX] || {}); T.sections = T.sections || []; fn(T); Store.save(c); if (rerender) go() };
 document.addEventListener("click", e => {
   const t = e.target.closest("[data-xt],[data-xa]"); if (!t || t.closest("#sheet") || route() !== "txpages") return;
@@ -589,6 +603,7 @@ document.addEventListener("click", e => {
   if (a.xt) { curX = a.xt; return go() }
   if (a.xa === "new") return txSave(T => T.sections.push({ id: uid("x"), ...txNew(a.xk) }));
   if (a.xa === "omv") return txSave(T => { const o = txOrder(T, (D.txHeads || {})[curX] || []), i2 = +a.oi, j2 = i2 + +a.d; if (j2 < 0 || j2 >= o.length) return; [o[i2], o[j2]] = [o[j2], o[i2]]; T.order = o });
+  if (a.xa === "oconv") return txConvert(a.oh, t);
   if (a.xa === "ohide") return txSave(T => { const h = a.oh, st = new Set(T.hide || []); st.has(h) ? st.delete(h) : st.add(h); T.hide = [...st] });
   if (a.xa === "padd") { txSave(T => { (T.price = T.price || []).push({ item: "", price: "" }) }); const ins = $$('[data-xp][data-xf="item"]'); if (ins.length) ins[ins.length - 1].focus(); return }
   if (a.xa === "prm") return txSave(T => { T.price.splice(r, 1); if (!T.price.length) delete T.price });
@@ -597,7 +612,8 @@ document.addEventListener("click", e => {
     if (a.xa === "up") mv(-1); if (a.xa === "dn") mv(1);
     if (a.xa === "hide") x.hidden = !x.hidden;
     if (a.xa === "del") { if (!confirm(`Delete the “${x.title || TXT[txKind(x)]}” section?`)) return; T.sections.splice(i, 1) }
-    if (a.xa === "addrow") { if (x.type === "facts") x.rows.push({ k: "", v: "" }); else if (x.type === "price") x.rows.push({ item: "", price: "" }); else if (x.type === "list") x.items.push(""); else if (x.type === "table") x.rows.push(x.head.map(() => "")) }
+    if (a.xa === "addrow") { if (x.type === "facts") x.rows.push({ k: "", v: "" }); else if (x.type === "price") x.rows.push({ item: "", price: "" }); else if (x.type === "list") x.items.push(""); else if (x.type === "table") x.rows.push(x.head.map(() => "")); else if (x.type === "menu") x.rows.push({ name: "", time: "", price: "", desc: "" }) }
+    if (a.xa === "rup" || a.xa === "rdn") { const j = r + (a.xa === "rup" ? -1 : 1); if (j >= 0 && j < x.rows.length) [x.rows[r], x.rows[j]] = [x.rows[j], x.rows[r]] }
     if (a.xa === "rmrow") { (x.type === "list" ? x.items : x.type === "photos" ? x.imgs : x.rows).splice(r, 1) }
     if (a.xa === "addcol") { x.head.push(""); x.rows.forEach(row => row.push("")) }
     if (a.xa === "rmcol") { x.head.pop(); x.rows.forEach(row => row.length = x.head.length) }

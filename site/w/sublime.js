@@ -407,7 +407,7 @@ const fmtList = html => { const L = String(html).split(/<br\s*\/?>/i); if (!L.so
   return out.join("") };
 const applyTexts = root => { const T = SITE.texts || {}; if (!Object.keys(T).length || !root.querySelectorAll) return; const seen = new Set();
   [root, ...root.querySelectorAll("*")].forEach(el => { if (el.nodeType !== 1 || ![...el.childNodes].some(c => c.nodeType === 3 && c.nodeValue.trim())) return; const o = textOwner(el); if (!o || seen.has(o)) return; seen.add(o);
-    const v = T[textKey(o)]; if (v && v.to != null && txtNorm(v.from) === TXT_ORIG.get(o).text && o.dataset.tdone !== "1") { o.innerHTML = fmtList(cleanText(v.to)); o.dataset.tdone = "1" } }) };
+    const v = T[textKey(o)]; if (v && v.to != null && txtNorm(v.from) === TXT_ORIG.get(o).text && o.dataset.tdone !== "1") { o.innerHTML = fmtList(cleanText(v.to)); o.classList.toggle("t-empty", !o.textContent.trim()); o.dataset.tdone = "1" } }) };
 applyTexts(document.body);
 new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => n.nodeType === 1 && applyTexts(n)))).observe(document.documentElement, { childList: true, subtree: true });
 const NAME = Object.fromEntries(Object.values(TX).flat());

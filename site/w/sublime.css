@@ -1327,3 +1327,23 @@ header .topbar{display:none}
   html body:not(#_) .callbar a.tb-call[href^="tel:"]{background:#f5eee4!important;border:1px solid rgba(22,38,30,.15)!important;color:var(--deep,#16261e)!important;-webkit-text-fill-color:var(--deep,#16261e)}
   html body:not(#_) .callbar a.tb-book{background:var(--gold)!important;color:var(--deep,#16261e)!important;-webkit-text-fill-color:var(--deep,#16261e)}
 }
+/* text she cleared in Edit on page leaves no blank gap (Studio's Edit on page still shows it, so she can type in it again) */
+.t-empty{display:none}
+
+/* Dec 16: a menu of treatments (name · time · price), each opens to its description */
+.tx-menu{display:flex;flex-direction:column;border-top:1px solid var(--line);margin:8px 0 18px}
+.tx-menu .mi{border-bottom:1px solid var(--line)}
+.tx-menu .mi>summary,.tx-menu div.mi{display:flex;align-items:center;gap:12px;padding:16px 4px;list-style:none;cursor:pointer}
+.tx-menu div.mi{cursor:default}
+.tx-menu .mi>summary::-webkit-details-marker{display:none}
+.tx-menu .mi-n{display:flex;flex-direction:column;font-size:17px;color:var(--ink)}
+.tx-menu .mi-n small{font-size:12.5px;color:var(--mute,#7a7a70);letter-spacing:.04em;margin-top:2px}
+.tx-menu .mi i{flex:1;border-bottom:1px dotted rgba(0,0,0,.2);transform:translateY(4px)}
+.tx-menu .mi b{font-weight:600;color:var(--gold-d,#8a6a35);font-size:17px;white-space:nowrap}
+.tx-menu .mi em{width:26px;height:26px;border-radius:50%;background:#fff;flex:none;position:relative}
+.tx-menu .mi em::before,.tx-menu .mi em::after{content:"";position:absolute;left:8px;right:8px;top:12.5px;height:1.5px;background:var(--ink)}
+.tx-menu .mi em::after{transform:rotate(90deg);transition:transform .25s}
+.tx-menu .mi[open] em::after{transform:rotate(0)}
+.tx-menu .mi>p{margin:0 4px 16px;color:var(--ink2,#555);font-size:15.5px}
+.tx-menu div.mi::after{content:"";width:26px;flex:none}
+.art .body figure.tx-im{margin:14px 0}.art .body figure.tx-im img{width:100%;border-radius:16px}
