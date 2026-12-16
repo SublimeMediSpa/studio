@@ -18,9 +18,9 @@ for(const x of b){if(x.t==="h1")continue;if(x.t==="h2"){if(/Why/.test(x.x)){cur=
  if(x.t==="h4")cur.amt=x.x;else if(x.t==="li")cur.inc.push(x.x);else cur.p.push(x.x)}
 document.getElementById("l").textContent=why[0];
 document.getElementById("why").innerHTML=why.map(t=>`<p>${esc(t)}</p>`).join("");
-document.getElementById("tiers").innerHTML=ps.map((m,i)=>{const n=(m.amt.match(/\$?\s?(\d+)\s?\$?/)||[])[1];const per=m.amt.replace(/^.*?\d+\s?\$?\s*/,"");
- const setup=m.p.find(t=>/setup/i.test(t));const desc=m.p.filter(t=>t!==setup&&t.length>40)[0]||"";
- return `<article class="tier${i===0?" hi":""}"><span class="mono">${i===0?"Most popular · 12 months":i===3?"Laser · 12 months":"Membership"}</span><h3>${esc(m.n)}</h3><div class="amt">$${n}<small>${esc(per)}</small></div>${setup?`<span class="sm">${esc(setup)}</span>`:""}
- <ul class="bl">${m.inc.map(t=>`<li>${esc(t)}</li>`).join("")}</ul><p class="sm">${esc(desc.slice(0,180))}${desc.length>180?"…":""}</p>${S.VAGARO_LINKS[m.n]?`<a class="btn" href="${S.VAGARO_LINKS[m.n]}" target="_blank" rel="noopener">Join ↗</a>`:`<a class="btn" href="book.html#consult">Ask about it</a>`}</article>`}).join("");
+/* the memberships Cherine lists in Studio · Offers */
+document.getElementById("tiers").innerHTML=SITE.offers.memberships.map((m,i)=>{const amt=String(m.price||"").trim();
+ return `<article class="tier${i===0?" hi":""}">${m.label?`<span class="mono">${esc(m.label)}</span>`:""}<h3>${esc(m.name)}</h3>${amt?`<div class="amt">${esc(/^\$/.test(amt)||!/^\d/.test(amt)?amt:"$"+amt)}<small>${esc(m.per||"")}</small></div>`:""}${m.setup?`<span class="sm">${esc(m.setup)}</span>`:""}
+ ${(m.includes||[]).filter(t=>String(t).trim()).length?`<ul class="bl">${m.includes.filter(t=>String(t).trim()).map(t=>`<li>${esc(t)}</li>`).join("")}</ul>`:""}${String(m.desc||"").split(/\n+/).filter(t=>t.trim()).map(t=>`<p class="sm">${esc(t)}</p>`).join("")}${m.link?`<a class="btn" href="${esc(m.link)}" target="_blank" rel="noopener">Join ↗</a>`:`<a class="btn" href="book.html#consult">Ask about it</a>`}</article>`}).join("");
 S.watch();
 </script><script src="../../studio-edit.js"></script></body></html>

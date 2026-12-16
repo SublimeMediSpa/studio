@@ -24,6 +24,11 @@ const VAGARO_LINKS = { // her real Vagaro "Buy now" links, taken from her curren
 const SQUARE_MAGGIE = "https://book.squareup.com/appointments/04yipo3tnyowq5/location/LEBCXG1PD5FWD/services";
 /* injectables are booked with Nurse Evalina on her own website */
 const EVALINA = "https://www.evalinaaesthetics.com/";
+/* Studio: treatments Cherine added (each has its own page) and the menu order / hidden treatments */
+const NEWTX = Object.fromEntries(((window.SITE && window.SITE.newTx) || []).map(t => [t.slug, t]));
+(() => { const M = (window.SITE && window.SITE.menu) || {}, hide = new Set(M.hide || []), ord = M.order || [];
+  for (const t of Object.values(NEWTX)) { const g = TX[t.group] ? t.group : "Skin care"; if (!TX[g].some(([s]) => s === t.slug)) TX[g].push([t.slug, t.name]); if (window.SUB_TXH && t.handle) SUB_TXH[t.slug] = t.handle }
+  for (const g of Object.keys(TX)) { TX[g] = TX[g].filter(([s]) => !hide.has(s)); if (ord.length) TX[g].sort((a, b) => (ord.indexOf(a[0]) + 1 || 999) - (ord.indexOf(b[0]) + 1 || 999)) } })();
 const txUrl = slug => slug === "sugared" ? SQUARE_MAGGIE : slug === "injectables" ? EVALINA : `treatment.html?p=${encodeURIComponent(slug)}`;
 /* partner sites (Evalina, Maggie) open in a new tab wherever they are linked */
 document.addEventListener("click", e => { const a = e.target.closest && e.target.closest("a[href]"); if (a && (a.href.startsWith(EVALINA) || a.href.startsWith(SQUARE_MAGGIE)) && !a.target) { a.target = "_blank"; a.rel = "noopener" } }, true);
@@ -317,7 +322,7 @@ function renderBlocks(blocks, opts = {}) {
   return html;
 }
 const PAGES = window.PAGES || {};
-function pageData(slug) { return PAGES[slug] || null }
+function pageData(slug) { const n = NEWTX[slug]; return PAGES[slug] || (n ? { title: n.name, desc: n.intro || "", blocks: [{ t: "h1", x: n.name }, ...(n.intro ? [{ t: "p", x: n.intro }] : [])] } : null) }
 /* split a page into body / FAQ ("Still Have Questions?") and drop the closing "Schedule your treatment" CTA */
 function splitPage(blocks) {
   const end = blocks.findIndex(b => /^Schedule your treatment/i.test(b.x)); const bl = end > 0 ? blocks.slice(0, end) : blocks;
@@ -409,8 +414,9 @@ const applyTexts = root => { const T = SITE.texts || {}; if (!Object.keys(T).len
   [root, ...root.querySelectorAll("*")].forEach(el => { if (el.nodeType !== 1 || ![...el.childNodes].some(c => c.nodeType === 3 && c.nodeValue.trim())) return; const o = textOwner(el); if (!o || seen.has(o)) return; seen.add(o);
     const v = T[textKey(o)]; if (v && v.to != null && txtNorm(v.from) === TXT_ORIG.get(o).text && o.dataset.tdone !== "1") { o.innerHTML = fmtList(cleanText(v.to)); o.classList.toggle("t-empty", !o.textContent.trim()); o.dataset.tdone = "1" } }) };
 applyTexts(document.body);
-new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => n.nodeType === 1 && applyTexts(n)))).observe(document.documentElement, { childList: true, subtree: true });
-const NAME = Object.fromEntries(Object.values(TX).flat());
+new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => n.nodeType === 1 ? applyTexts(n) : n.nodeType === 3 && n.parentElement && applyTexts(n.parentElement)))).observe(document.documentElement, { childList: true, subtree: true }); /* text set by a page script (banner leads) too */
+for (const t of Object.values(NEWTX)) if (t.image && !IMG[t.slug]) IMG[t.slug] = IMG[t.image] || t.image; // image = the treatment whose photo it borrows
+const NAME = { ...Object.fromEntries(Object.values(NEWTX).map(t => [t.slug, t.name])), ...Object.fromEntries(Object.values(TX).flat()) };
 const nameOf = slug => NAME[slug] || (PAGES[slug] ? PAGES[slug].title.split(/[|·–-]/)[0].trim() : slug);
 
 window.S = { fmtList, photoKey, photoPage, applyPhotos, textOwner, textKey, cleanText, txtOrig: o => TXT_ORIG.get(o), $, $$, esc, money, TX, txUrl, IMG, nameOf, VAGARO, VAGARO_LINKS, SQUARE_MAGGIE, PRODUCTS, PBY, pimg, pcard, addToBag, renderBlocks, splitPage, faqHtml, pageData, lead, watch, reveal, wordRise };

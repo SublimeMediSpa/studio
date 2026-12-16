@@ -23,6 +23,9 @@
     images: { ...D.images, ...(C.images || {}) },
     tx: { ...(D.tx || {}), ...(C.tx || {}) }, // sections added to treatment pages in Studio (Treatment pages)
     recs: { ...(D.recs || {}), ...(C.recs || {}) }, // products recommended at the bottom of each treatment page (Studio · Treatment pages)
+    offers: (() => { const d = D.offers || {}, c = C.offers || {}; const L = k => (c[k] || d[k] || []).filter(x => !x.hidden); return { packages: L("packages"), memberships: L("memberships"), gifts: L("gifts") } })(), // Studio · Offers
+    newTx: (C.newTx || []).filter(x => x && x.slug && !x.hidden), // treatments she added in Studio (each has its own Shopify page)
+    menu: C.menu || {}, // Studio · Treatment pages: order and hidden treatments in the menu
     texts: C.texts || {}, // wording she changed in Studio · Edit on page, by textKey()
     live, esc, rich
   };

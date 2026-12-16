@@ -86,7 +86,7 @@ function flushDraft() { clearTimeout(draftT); const v = K.draft; return draftP =
 /* ---------- store ---------- */
 /* added price lists: the site's starting lists (D.priceAdds) apply until Studio saves its own list for that treatment */
 const withAdds = c => ({ ...(D.priceAdds || {}), ...((c && c.priceAdds) || {}) });
-const PICK = c => ({ slides: c.slides, promotions: c.promotions, promoPage: c.promoPage, prices: c.prices, priceAdds: c.priceAdds || {}, images: c.images, tx: c.tx || {}, recs: c.recs || {} });
+const PICK = c => ({ slides: c.slides, promotions: c.promotions, promoPage: c.promoPage, prices: c.prices, priceAdds: c.priceAdds || {}, images: c.images, tx: c.tx || {}, recs: c.recs || {}, ...(c.offers ? { offers: c.offers } : {}), newTx: c.newTx || [], menu: c.menu || {} });
 const Store = {
   user() { return K.user },
   published() { return K.pub },
@@ -168,10 +168,13 @@ function diff(a, b) {
   for (const s of new Set([...Object.keys(a.images || {}), ...Object.keys(b.images || {})])) if (JSON.stringify((a.images || {})[s]) !== JSON.stringify((b.images || {})[s])) { n.images++; list.push(`Changed image: ${((b.images || {})[s] || (a.images || {})[s]).label}`) }
   { const aT = withTx(a), bT = withTx(b); for (const s of new Set([...Object.keys(aT), ...Object.keys(bT)])) if (JSON.stringify(aT[s] || {}) !== JSON.stringify(bT[s] || {})) { n.prices++; list.push(`Updated sections: ${tName(s)}`) } }
   for (const s of new Set([...Object.keys(a.texts || {}), ...Object.keys(b.texts || {})])) if (JSON.stringify((a.texts || {})[s]) !== JSON.stringify((b.texts || {})[s])) { const t = (b.texts || {})[s] || (a.texts || {})[s], w = String(t.from || "").slice(0, 48); n.texts++; list.push(`${(b.texts || {})[s] ? "Changed" : "Restored"} text: “${w}${String(t.from || "").length > 48 ? "…" : ""}”${t.where ? " · " + t.where : ""}`) }
+  for (const [k, l] of [["packages", "Packages"], ["memberships", "Memberships"], ["gifts", "Gift cards"]]) { const o = c => JSON.stringify(((c.offers || {})[k]) || (D.offers || {})[k] || []); if (o(a) !== o(b)) { n.prices++; list.push(`Updated ${l}`) } }
+  { const na = a.newTx || [], nb = b.newTx || []; for (const t of nb) { const o = na.find(x => x.slug === t.slug); if (!o) list.push(`Added a treatment: ${t.name}`); else if (JSON.stringify(o) !== JSON.stringify(t)) list.push(`Edited the treatment ${t.name}`) } for (const t of na) if (!nb.some(x => x.slug === t.slug)) list.push(`Removed the treatment ${t.name}`) }
+  if (JSON.stringify(a.menu || {}) !== JSON.stringify(b.menu || {})) list.push("Changed the treatments menu");
   return { n, list, count: list.length };
 }
 const stripStar = s => String(s || "").replace(/\*/g, "");
-const tName = slug => (D.treatments.find(t => t.slug === slug) || {}).name || slug;
+const tName = slug => (D.treatments.find(t => t.slug === slug) || (Store.draft().newTx || []).find(t => t.slug === slug) || {}).name || slug;
 const status = x => x.hidden ? ["Hidden", "end"] : x.end && x.end < today() ? ["Ended " + fmtDate(x.end), "end"] : x.start && x.start > today() ? ["Starts " + fmtDate(x.start), "soon"] : ["Live" + (x.end ? " · until " + fmtDate(x.end) : ""), "live"];
 const uid = p => p + Math.random().toString(36).slice(2, 8);
 
@@ -183,6 +186,8 @@ const I = {
   price: '<path d="M4 6h16M4 12h16M4 18h10"/>',
   page: '<rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M8 8h8M8 12h8M8 16h5"/>',
   image: '<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/>',
+  gift: '<rect x="3" y="8" width="18" height="13" rx="2"/><path d="M3 12h18M12 8v13M12 8s-1.5-5-5-5a2.5 2.5 0 0 0 0 5zM12 8s1.5-5 5-5a2.5 2.5 0 0 1 0 5z"/>',
+  menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
   hist: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/>',
   live: '<circle cx="12" cy="12" r="3"/><path d="M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8M8.5 8.5a4.9 4.9 0 0 0 0 7M15.5 8.5a4.9 4.9 0 0 1 0 7"/>',
   chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
@@ -198,19 +203,19 @@ const I = {
 };
 const svg = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${I[k]}</svg>`;
 const NAV = [
-  ["grp", "Website"], ["overview", "Home", "home"], ["banners", "Banners", "banner"], ["promotions", "Promotions", "promo"], ["prices", "Prices", "price"], ["txpages", "Treatment pages", "page"], ["images", "Images", "image"], ["journal", "Journal", "report"], ["history", "Publish history", "hist"],
+  ["grp", "Website"], ["overview", "Home", "home"], ["banners", "Banners", "banner"], ["promotions", "Promotions", "promo"], ["offers", "Offers", "gift"], ["prices", "Prices", "price"], ["menu", "Treatments menu", "menu"], ["txpages", "Treatment pages", "page"], ["images", "Images", "image"], ["journal", "Journal", "report"], ["history", "Publish history", "hist"],
   ["grp", "Insights"], ["live", "Live now", "live"], ["analytics", "Analytics", "chart"], ["conversions", "Bookings & sales", "conv"],
   ["grp", "Shop"], ["shop", "Sales", "bag"], ["products", "Products", "box"], ["customers", "Customers", "user"], ["reports", "Reports", "report"],
   ["grp", "Email"], ["campaigns", "Campaigns", "mail"], ["subscribers", "Subscribers", "people"], ["automations", "Automations", "bolt"]
-].filter(n => n[0] === "grp" ? n[1] === "Website" : ["overview", "banners", "promotions", "prices", "txpages", "images", "journal", "history"].includes(n[0])); // Shopify: orders, customers and email are in Shopify admin
+].filter(n => n[0] === "grp" ? n[1] === "Website" : ["overview", "banners", "promotions", "offers", "prices", "menu", "txpages", "images", "journal", "history"].includes(n[0])); // Shopify: orders, customers and email are in Shopify admin
 const SUBS = {
-  edit: [["banners", "Banners"], ["promotions", "Promotions"], ["prices", "Prices"], ["txpages", "Treatment pages"], ["images", "Images"], ["journal", "Journal"], ["history", "History"]],
+  edit: [["banners", "Banners"], ["promotions", "Promotions"], ["offers", "Offers"], ["prices", "Prices"], ["menu", "Treatments menu"], ["txpages", "Treatment pages"], ["images", "Images"], ["journal", "Journal"], ["history", "History"]],
   ins: [["live", "Live now"], ["analytics", "Analytics"], ["conversions", "Bookings & sales"]],
   shop: [["shop", "Sales"], ["products", "Products"], ["customers", "Customers"], ["reports", "Reports"]],
   email: [["campaigns", "Campaigns"], ["subscribers", "Subscribers"], ["automations", "Automations"]]
 };
 const groupOf = r => Object.keys(SUBS).find(g => SUBS[g].some(x => x[0] === r)) || (/^email-/.test(r) ? "email" : null);
-const EDIT = ["banners", "promotions", "prices", "txpages", "images", "history"];
+const EDIT = ["banners", "promotions", "offers", "prices", "menu", "txpages", "images", "history"];
 
 /* ---------- toast / sheet ---------- */
 let tt, quietToast = false; function toast(m, ms = 2600) { if (quietToast) return; const t = $("#toast"); t.textContent = m; t.classList.add("on"); clearTimeout(tt); tt = setTimeout(() => t.classList.remove("on"), ms) }
@@ -525,7 +530,7 @@ const txPriced = (d, slug) => { const T = withTx(d)[slug] || {}, f = v => String
   if ((T.sections || []).some(x => !x.hidden && ((x.type === "price" && (x.rows || []).some(r => f(r.price))) || (x.type === "table" && x.style === "compare" && (x.rows || []).some(r => r.slice(1).some(f)))))) return true;
   if (((d.prices || {})[slug] || []).flat().some(r => f(r.price))) return true;
   return Object.values(withAdds(d)[slug] || {}).flat().some(r => f(r.price)) };
-const txSlugs = () => D.treatments.filter(t => t.slug !== "injectables" && (D.txHeads || {})[t.slug]);
+const txSlugs = () => [...D.treatments.filter(t => t.slug !== "injectables" && (D.txHeads || {})[t.slug]), ...(Store.draft().newTx || []).map(t => ({ slug: t.slug, name: t.name, group: t.group }))]; // + treatments she added
 V.txpages = () => {
   const d = Store.draft(), T = withTx(d)[curX] || {}, S2 = T.sections || [], heads = (D.txHeads || {})[curX] || [], hide = T.hide || [];
   const cnt = s => ((withTx(d)[s] || {}).sections || []).length + (((withTx(d)[s] || {}).price || []).length ? 1 : 0);
@@ -629,6 +634,109 @@ document.addEventListener("change", e => {
     if (f === "cell") x.rows[r][ci] = v; else if (f === "head") x.head[ci] = v;
     else if (el.dataset.xr !== undefined) { if (x.type === "list") x.items[r] = v; else if (x.type === "photos") x.imgs[r].alt = v; else x.rows[r][f] = v }
     else x[f] = v }, f === "after" || f === "inside");
+});
+
+/* ---------- Offers: packages, memberships, gift cards. Each page fills itself from these lists ---------- */
+const OF = {
+  packages: { name: "Packages", one: "package", page: "packages.html", nm: x => x.name, pr: x => x.price,
+    f: [["name", "Name", "e.g. Genesis Glow"], ["price", "Price", "e.g. $1,200"], ["desc", "Description (shown on the card; empty = “Built around …”)", "", "area"], ["link", "Buy link (Vagaro, optional)", "https://www.vagaro.com/…"]],
+    blank: () => ({ id: uid("pk"), name: "", price: "", treatments: [], desc: "", image: "", link: "" }) },
+  memberships: { name: "Memberships", one: "membership", page: "memberships.html", nm: x => x.name, pr: x => [x.price, x.per].filter(Boolean).join(" "),
+    f: [["name", "Name", "e.g. Signature Skin Membership"], ["label", "Small line above the name", "e.g. Most popular · 12 months"], ["price", "Price", "e.g. $295"], ["per", "Per", "e.g. per month"], ["setup", "Setup fee line (optional)", "e.g. One time setup fee $199"], ["includes", "What's included (one per line)", "", "lines"], ["desc", "Description (optional)", "", "area"], ["link", "Join link (Vagaro, optional)", "https://www.vagaro.com/…"]],
+    blank: () => ({ id: uid("mb"), name: "", label: "Membership", price: "", per: "per month", setup: "", includes: [], desc: "", link: "" }) },
+  gifts: { name: "Gift cards", one: "gift card", page: "gift-cards.html", nm: x => x.give ? x.give + " gift card" : "New gift card", pr: x => x.value && x.value !== x.give ? x.value + " value" : "",
+    f: [["give", "They pay", "e.g. $100"], ["value", "They receive (value)", "e.g. $125"], ["note", "Small note (optional)", "e.g. Valid on all treatments"], ["link", "Buy link", "https://www.vagaro.com/…"]],
+    blank: () => ({ id: uid("gc"), give: "", value: "", note: "", link: ((D.offers || {}).gifts || [{}])[0].link || "" }) }
+};
+let ofTab = "packages", ofOpen = null; /* which card is open (kept out of her content) */
+const ofList = (d, k) => clone((d.offers && d.offers[k]) || (D.offers || {})[k] || []);
+const ofSave = (k, fn, rerender = true) => { const c = Store.draft(); const L = ofList(c, k); fn(L); c.offers = { ...(c.offers || {}), [k]: L }; Store.save(c); if (rerender) go() };
+const txPhotos = () => D.treatments.filter(t => (D.images || {})["tx:" + t.slug]).map(t => [t.slug, t.name, D.images["tx:" + t.slug].src]);
+V.offers = () => {
+  const d = Store.draft(), O = OF[ofTab], L = ofList(d, ofTab), allTx = D.treatments.filter(t => t.slug !== "injectables");
+  const fld = (x, i, [k, lab, ph, kind]) => { const v = kind === "lines" ? (x[k] || []).join("\n") : x[k] || "";
+    return `<label class="f"><span>${esc(lab)}</span>${kind ? `<textarea rows="${kind === "lines" ? 5 : 3}" data-of="${i}" data-ok="${k}" data-kind="${kind}" placeholder="${esc(ph)}">${esc(v)}</textarea>` : `<input value="${esc(v)}" data-of="${i}" data-ok="${k}" placeholder="${esc(ph)}">`}</label>` };
+  const extra = (x, i) => ofTab !== "packages" ? "" : `<div class="f"><span>Treatments it's built around (its photo comes from the first one)</span>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">${(x.treatments || []).map((s, ti) => `<span class="chip">${esc(tName(s))} <button class="ic" data-ofa="rmt" data-of="${i}" data-ti="${ti}" title="Remove" style="width:20px;height:20px">×</button></span>`).join("")}
+    <select data-ofadd="${i}"><option value="">+ Add a treatment</option>${allTx.filter(t => !(x.treatments || []).includes(t.slug)).map(t => `<option value="${esc(t.slug)}">${esc(t.name)}</option>`).join("")}</select></div></div>`;
+  return `<section class="card"><div class="card-h"><h2>Offers</h2><a class="b-ghost b-sm" href="${esc(siteUrl(O.page))}" target="_blank" rel="noopener">View page ↗</a>
+      <p>Each list fills its page on the website. Add, change, reorder or hide, then Publish.</p></div>
+    <div class="seg" style="margin-bottom:16px">${Object.entries(OF).map(([k, o]) => `<button data-oftab="${k}" class="${k === ofTab ? "on" : ""}">${o.name} <small>${ofList(d, k).filter(x => !x.hidden).length}</small></button>`).join("")}</div>
+    <div class="ofl">${L.map((x, i) => `<details class="ofi${x.hidden ? " off" : ""}"${x.id === ofOpen ? " open" : ""}><summary><b>${esc(O.nm(x) || "Untitled " + O.one)}</b><span class="price">${esc(O.pr(x) || "")}</span>${x.hidden ? '<span class="chip warn">Hidden</span>' : ""}
+        <span class="acts"><button class="ic" data-ofa="up" data-of="${i}" title="Move up"${i ? "" : " disabled"}>↑</button><button class="ic" data-ofa="dn" data-of="${i}" title="Move down"${i < L.length - 1 ? "" : " disabled"}>↓</button><button class="b-ghost b-sm" data-ofa="hide" data-of="${i}">${x.hidden ? "Show" : "Hide"}</button></span></summary>
+      <div class="ofb">${O.f.map(f => fld(x, i, f)).join("")}${extra(x, i)}<div style="display:flex;gap:8px"><button class="b-ghost b-sm" data-ofa="dup" data-of="${i}">Duplicate</button><button class="b-ghost b-sm b-bad" data-ofa="del" data-of="${i}">Delete</button></div></div></details>`).join("") || `<div class="empty">No ${O.name.toLowerCase()} yet.</div>`}</div>
+    <button class="b-pri b-sm" data-ofa="add" style="margin-top:14px">+ Add a ${O.one}</button></section>`;
+};
+const siteUrl = p => { try { if (typeof SITE_COPY === "string") return "https://sublimemedispa.com/pages/" + p.replace(/\.html$/, "") } catch (e) {} return "../" + p };
+document.addEventListener("click", e => { if (route() !== "offers") return;
+  const tb = e.target.closest("[data-oftab]"); if (tb) { ofTab = tb.dataset.oftab; return go() }
+  const b = e.target.closest("[data-ofa]"); if (!b) return; e.preventDefault(); const a = b.dataset.ofa, i = +b.dataset.of, O = OF[ofTab];
+  if (a === "add") { const n = O.blank(); ofOpen = n.id; return ofSave(ofTab, L => L.push(n)) }
+  if (a !== "hide" && a !== "up" && a !== "dn") ofOpen = null;
+  ofSave(ofTab, L => {
+    if (a === "up" || a === "dn") { const j = i + (a === "up" ? -1 : 1); if (j >= 0 && j < L.length) [L[i], L[j]] = [L[j], L[i]] }
+    if (a === "hide") L[i].hidden = !L[i].hidden;
+    if (a === "dup") { const n = { ...clone(L[i]), id: uid(ofTab.slice(0, 2)) }; ofOpen = n.id; L.splice(i + 1, 0, n) }
+    if (a === "del") { if (confirm(`Delete “${O.nm(L[i]) || "this " + O.one}”?`)) L.splice(i, 1) }
+    if (a === "rmt") { L[i].treatments.splice(+b.dataset.ti, 1); ofOpen = L[i].id } });
+});
+document.addEventListener("change", e => { if (route() !== "offers") return;
+  const s = e.target.closest("[data-ofadd]"); if (s) { if (!s.value) return; const i = +s.dataset.ofadd, v = s.value; return ofSave(ofTab, L => { L[i].treatments = [...(L[i].treatments || []), v]; ofOpen = L[i].id }) }
+  const el = e.target.closest("[data-ok]"); if (!el) return; const i = +el.dataset.of, k = el.dataset.ok;
+  const v = el.dataset.kind === "lines" ? el.value.split("\n").map(t => t.trim()).filter(Boolean) : el.dataset.kind === "area" ? el.value.trim() : el.value.trim();
+  ofSave(ofTab, L => { L[i][k] = v }, false); toast("Saved. Publish to put it live.", 1600);
+});
+
+/* ---------- Treatments menu: order, hide, and treatments she adds ---------- */
+const GROUPS = ["Laser & light", "Skin care", "More"];
+const mnRows = d => { const M = d.menu || {}, hide = new Set(M.hide || []), ord = M.order || [], nt = (d.newTx || []);
+  const all = [...D.treatments.map(t => ({ ...t, old: true })), ...nt.map(t => ({ ...t, group: GROUPS.includes(t.group) ? t.group : "Skin care" }))];
+  return GROUPS.map(g => [g, all.filter(t => t.group === g).map((t, i) => ({ ...t, i, off: hide.has(t.slug) })).sort((a, b) => ((ord.indexOf(a.slug) + 1 || 999) - (ord.indexOf(b.slug) + 1 || 999)) || a.i - b.i)]) };
+const mnSave = fn => { const c = Store.draft(); c.menu = clone(c.menu || {}); c.newTx = clone(c.newTx || []); fn(c); Store.save(c); go() };
+V.menu = () => {
+  const d = Store.draft();
+  return `<section class="card"><div class="card-h"><h2>Treatments menu</h2><button class="b-pri b-sm" data-mn="new">+ Add a treatment</button>
+      <p>The order here is the order in the website menu, the Treatments page and search. Hide a treatment to take it out of the menu. A treatment you add gets its own page; build it in Treatment pages.</p></div>
+    ${mnRows(d).map(([g, l]) => `<h3 class="mono" style="margin:18px 0 8px;color:var(--gold-d)">${esc(g)}</h3><div class="items">${l.map((t, i) => `<div class="item np${t.off ? " off" : ""}"><span class="tx"><b>${esc(t.name)}</b><small>${t.old ? "" : "Added in Studio"}${t.off ? (t.old ? "" : " · ") + "Hidden from the menu" : ""}</small></span>
+      <span class="acts"><button class="ic" data-mn="up" data-s="${esc(t.slug)}" data-g="${esc(g)}"${i ? "" : " disabled"} title="Move up">↑</button><button class="ic" data-mn="dn" data-s="${esc(t.slug)}" data-g="${esc(g)}"${i < l.length - 1 ? "" : " disabled"} title="Move down">↓</button>
+      ${t.slug === "injectables" || t.slug === "sugared" ? "" : `<a class="b-ghost b-sm" href="#txpages" data-mn="build" data-s="${esc(t.slug)}">Page</a>`}${t.old ? "" : `<button class="b-ghost b-sm" data-mn="edit" data-s="${esc(t.slug)}">Edit</button>`}<button class="b-ghost b-sm" data-mn="hide" data-s="${esc(t.slug)}">${t.off ? "Show" : "Hide"}</button></span></div>`).join("") || '<div class="empty">None.</div>'}</div>`).join("")}</section>`;
+};
+const slugify = s => String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/&/g, " and ").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60);
+function editNewTx(slug) {
+  const d = Store.draft(), isNew = !slug, x = isNew ? { name: "", group: "Skin care", intro: "", image: "" } : clone((d.newTx || []).find(t => t.slug === slug));
+  sheet(isNew ? "Add a treatment" : "Edit treatment", `
+    <label class="f"><span>Name</span><input data-k="name" value="${esc(x.name)}" maxlength="50" placeholder="e.g. HydraFacial"></label>
+    <label class="f"><span>Menu group</span><select data-k="group">${GROUPS.map(g => `<option${g === x.group ? " selected" : ""}>${esc(g)}</option>`).join("")}</select></label>
+    <label class="f"><span>Intro (one or two sentences, shown at the top of its page and on the Treatments page)</span><textarea data-k="intro" maxlength="400">${esc(x.intro)}</textarea></label>
+    <label class="f"><span>Photo (you can change it later with Edit on page)</span><select data-k="image"><option value="">Plain cream photo</option>${txPhotos().map(([s, n, src]) => `<option value="${esc(s)}"${s === x.image ? " selected" : ""}>Same photo as ${esc(n)}</option>`).join("")}</select></label>
+    ${isNew ? `<small class="note">Its address will be sublimemedispa.com/pages/<b id="nh">…</b></small>` : ""}`,
+    `${isNew ? "" : `<button class="b-ghost b-bad" id="del">Delete</button>`}<span class="sp"></span><button class="b-sec" data-close>Cancel</button><button class="b-pri" id="ok">${isNew ? "Add treatment" : "Done"}</button>`);
+  const nh = () => { const h = $("#nh"); if (h) h.textContent = slugify(x.name) || "…" }; nh();
+  $("#shIn").oninput = e => { const k = e.target.dataset.k; if (!k) return; x[k] = e.target.value; nh() };
+  $("#shIn").onchange = $("#shIn").oninput;
+  $("#ok").onclick = async () => {
+    x.name = x.name.trim(); if (!x.name) return toast("Give the treatment a name.");
+    if (!isNew) { mnSave(c => { const i = c.newTx.findIndex(t => t.slug === slug); c.newTx[i] = { ...c.newTx[i], ...x } }); closeSheet(); return toast("Saved. Publish to put it live.") }
+    let h = slugify(x.name); if (!h) return toast("Use letters or numbers in the name.");
+    const taken = new Set([...D.treatments.map(t => t.slug.split("/").pop()), ...(Store.draft().newTx || []).map(t => t.handle), "studio", "treatment", "treatments", "about", "book", "contact", "concerns", "journal", "memberships", "packages", "promotions", "gift-cards", "shipping", "privacy", "terms", "thanks", "post"]);
+    if (taken.has(h)) return toast("A page with that name already exists. Try a slightly different name.");
+    const btn = $("#ok"); btn.disabled = true; btn.textContent = "Creating its page…";
+    try { if (window.StudioPages) { const pg = await StudioPages.create({ title: x.name, handle: h }); if (pg && pg.handle) h = pg.handle } }
+    catch (e) { btn.disabled = false; btn.textContent = "Add treatment"; return toast("Couldn't create the page: " + e.message, 6000) }
+    const t = { slug: "new/" + h, handle: h, ...x };
+    mnSave(c => { c.newTx.push(t) }); closeSheet(); curX = t.slug; location.hash = "txpages";
+    toast("Added. Build its page here, then Publish to put it in the menu.", 5000);
+  };
+  if (!isNew) $("#del").onclick = () => { if (!confirm(`Delete “${x.name}”? Its page comes off the website when you publish.`)) return; mnSave(c => { c.newTx = c.newTx.filter(t => t.slug !== slug) }); closeSheet(); toast("Removed. Publish to take it down.") };
+}
+document.addEventListener("click", e => { if (route() !== "menu") return; const b = e.target.closest("[data-mn]"); if (!b) return; const a = b.dataset.mn, s = b.dataset.s;
+  if (a === "new") return editNewTx();
+  if (a === "edit") return editNewTx(s);
+  if (a === "build") { curX = s; return }
+  e.preventDefault();
+  if (a === "hide") return mnSave(c => { const h = new Set(c.menu.hide || []); h.has(s) ? h.delete(s) : h.add(s); c.menu.hide = [...h] });
+  if (a === "up" || a === "dn") return mnSave(c => { const rows = mnRows(c); const l = rows.find(([g]) => g === b.dataset.g)[1].map(t => t.slug), i = l.indexOf(s), j = i + (a === "up" ? -1 : 1);
+    if (j < 0 || j >= l.length) return; [l[i], l[j]] = [l[j], l[i]]; c.menu.order = rows.flatMap(([g, r]) => g === b.dataset.g ? l : r.map(t => t.slug)) });
 });
 
 /* ---------- Images ---------- */
@@ -892,6 +1000,8 @@ document.addEventListener("click", e => { if (e.target.closest("#jrGo")) jrRun()
    addresses all looked like one page to Google). The theme fills the page in from its handle; the page text stays empty.
    Pages that already exist are skipped, so it is safe to run again. TX_PAGES is written by tools/build_theme.py. */
 const TP = { busy: false, have: null, err: "", log: [] };
+/* "+ Add a treatment" (Treatments menu): its own page, /pages/<handle>, shown with the treatment template */
+window.StudioPages = { async create(t) { return ue((await gql(`mutation($p: PageCreateInput!) { pageCreate(page: $p) { page { id handle } userErrors { field message } } }`, { p: { title: t.title, handle: t.handle, body: "", isPublished: true, templateSuffix: "treatment" } })).pageCreate).page } };
 async function tpCheck() {
   try { TP.have = new Set((await gql(`{ pages(first: 250) { nodes { handle } } }`)).pages.nodes.map(p => p.handle)); TP.err = "" }
   catch (e) { TP.err = e.message }
