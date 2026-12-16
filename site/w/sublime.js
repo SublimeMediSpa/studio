@@ -16,7 +16,7 @@ const TX = {
 };
 const VAGARO = "https://www.vagaro.com/sublimemedispa"; // her real Vagaro booking page (from her current site)
 const VAGARO_LINKS = { // her real Vagaro "Buy now" links, taken from her current Packages / Memberships pages
-  "DermaGen":"https://www.vagaro.com/cl/W9mH-oI6ss17dSROxeF-StRv~HMjOE5hMFiRExNrLTY=","Genesis Glow":"https://www.vagaro.com/cl/tSNnCytVPb95ReRLFLCOHykjfjFVDaDxvNXyuqfdig8=",
+  "DermaGen":"https://www.vagaro.com/cl/W9mH-oI6ss17dSROxeF-StRv~HMjOE5hMFiRExNrLTY=","Genesis Glow":"https://www.vagaro.com/cl/tSNnCytVPb95ReRLFLCOHykjfjFVDaDxvNXyuqfdig8=","Bela MD Platinum":"https://www.vagaro.com/cl/Q3Garw9-ByfJCtuTYfcvEfkefFbO0NOCeIuGphnGFL8=",
   "Fire & Ice":"https://www.vagaro.com/cl/oaAKgiXUfiIhf2NVAWCm4Qv9kuDbvYCyITovIdkkdws=","MicroGen":"https://www.vagaro.com/cl/lVfrxgQPWqxhAt3OqFBJnDgNzz4hb0W6CVWGcVeBSPg=","Skin Renew":"https://www.vagaro.com/cl/jETCVfFPv4hrwrePV~qEXfbsxtLMe4wgfhuumFZINyw=",
   "Signature Skin Membership":"https://www.vagaro.com/cl/KGGjuSLiwON8pj1gCgW~5Y3yeVM~b2danx~gag9zpfU=","Sublime Membership":"https://www.vagaro.com/cl/Vs6DAKmpQet1DvmQdylHhW~giShuVO0zMUVf35n1G0Y=",
   "Skin Gym Membership":"https://www.vagaro.com/cl/C5V1ZDsLwmdAcc6w8g3R2PqmOOwO0hSNRO8Epsrwb8M=","Laser Hair Removal – 4 Body Areas":"https://www.vagaro.com/cl/rtKwod2voylCqSfoDCCDLV5npoWh1~TtYTIADNzVocg=",
